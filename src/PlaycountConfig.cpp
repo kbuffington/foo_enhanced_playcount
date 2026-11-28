@@ -16,9 +16,9 @@ PlaycountConfig::PlaycountConfig()
 	, RemoveDuplicateLastfmScrobbles(true)
 	, autoPullScrobbles(true)
 	, UnusedBool1(false)
-	, UnusedBool2(false)
-	, UnusedBool3(true)
-	, UnusedBool4(true)
+	, ExportLastfmPlays(false)
+	, ExportFoobarPlays(true)
+	, ExportFormatListenBrainz(true)
 	, CompareAlbumFields(true)
 	, delayScrobbleRetrieval(true)
 	, LastfmUsername(DefaultLastfmUsername)
@@ -53,9 +53,9 @@ void PlaycountConfig::get_data_raw(stream_writer* p_stream, abort_callback& p_ab
 	p_stream->write_lendian_t(latestScrobbleChecked, p_abort);
 	p_stream->write_lendian_t(earliestScrobbleChecked, p_abort);
 	p_stream->write_lendian_t(autoPullScrobbles, p_abort);
-	p_stream->write_lendian_t(UnusedBool2, p_abort);
-	p_stream->write_lendian_t(UnusedBool3, p_abort);
-	p_stream->write_lendian_t(UnusedBool4, p_abort);
+	p_stream->write_lendian_t(ExportLastfmPlays, p_abort);
+	p_stream->write_lendian_t(ExportFoobarPlays, p_abort);
+	p_stream->write_lendian_t(ExportFormatListenBrainz, p_abort);
 }
 
 // Reads data from config file and sets in cfg_var object
@@ -89,17 +89,17 @@ void SetData(PlaycountConfig& cfg, stream_reader* p_stream, abort_callback& p_ab
 		cfg.earliestScrobbleChecked = 0;
 		cfg.latestScrobbleChecked = 0;
 		cfg.autoPullScrobbles = true;
-		cfg.UnusedBool2 = false;
-		cfg.UnusedBool3 = true;
-		cfg.UnusedBool4 = true;
+		cfg.ExportLastfmPlays = false;
+		cfg.ExportFoobarPlays = true;
+		cfg.ExportFormatListenBrainz = true;
 	} else {
 		//cfg.latestScrobbleChecked = 1563892995;
 		p_stream->read_lendian_t(cfg.latestScrobbleChecked, p_abort);
 		p_stream->read_lendian_t(cfg.earliestScrobbleChecked, p_abort);
 		p_stream->read_lendian_t(cfg.autoPullScrobbles, p_abort);
-		p_stream->read_lendian_t(cfg.UnusedBool2, p_abort);
-		p_stream->read_lendian_t(cfg.UnusedBool3, p_abort);
-		p_stream->read_lendian_t(cfg.UnusedBool4, p_abort);
+		p_stream->read_lendian_t(cfg.ExportLastfmPlays, p_abort);
+		p_stream->read_lendian_t(cfg.ExportFoobarPlays, p_abort);
+		p_stream->read_lendian_t(cfg.ExportFormatListenBrainz, p_abort);
 	}
 	if (cfg.earliestScrobbleChecked == 0) {
 		cfg.earliestScrobbleChecked = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now()); // set to current time

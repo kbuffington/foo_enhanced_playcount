@@ -1,0 +1,216 @@
+#include "stdafx.h"
+#include "Export.h"
+#include "globals.h"
+#include "PlaycountConfig.h"
+#include "PlayedTimes.h"
+#include <cmath>
+#include <fstream>
+#include <unordered_set>
+
+namespace foo_enhanced_playcount {
+
+	using namespace exporter;
+
+	int64_t LocalDateToUnix(const SYSTEMTIME &date, bool endOfDay) {
+		SYSTEMTIME local = {};
+		local.wYear = date.wYear;
+		local.wMonth = date.wMonth;
+		local.wDay = date.wDay;
+		if (endOfDay) {
+			local.wHour = 23;
+			local.wMinute = 59;
+			local.wSecond = 59;
+		}
+		SYSTEMTIME utc;
+		FILETIME ft;
+		if (!TzSpecificLocalTimeToSystemTime(nullptr, &local, &utc) || !SystemTimeToFileTime(&utc, &ft)) {
+			throw pfc::exception("Invalid date");
+		}
+		ULARGE_INTEGER li;
+		li.LowPart = ft.dwLowDateTime;
+		li.HighPart = ft.dwHighDateTime;
+		return (int64_t)pfc::fileTimeWtoU(li.QuadPart);
+	}
+
+namespace {
+
+	std::string metaFirst(const file_info &info, std::initializer_list<const char *> names) {
+		for (const char *name : names) {
+			const char *value = info.meta_get(name, 0);
+			if (value && *value) return value;
+		}
+		return std::string();
+	}
+
+	std::vector<std::string> metaAll(const file_info &info, std::initializer_list<const char *> names) {
+		std::vector<std::string> values;
+		for (const char *name : names) {
+			t_size idx = info.meta_find(name);
+			if (idx == pfc_infinite) continue;
+			for (t_size i = 0; i < info.meta_enum_value_count(idx); i++) {
+				const char *value = info.meta_enum_value(idx, i);
+				if (value && *value) values.push_back(value);
+			}
+			if (!values.empty()) break;
+		}
+		return values;
+	}
+
+	std::vector<int64_t> toUnix(const std::vector<t_filetimestamp> &times) {
+		std::vector<int64_t> out;
+		out.reserve(times.size());
+		for (t_filetimestamp t : times) {
+			out.push_back((int64_t)pfc::fileTimeWtoU(t));
+		}
+		return out;
+	}
+
+	class export_task : public threaded_process_callback {
+	public:
+		export_task(const ExportOptions &options, metadb_handle_list items)
+			: m_options(options)
+			, m_items(items)
+			, m_artistTf(Config.ArtistTfString)
+			, m_albumTf(Config.AlbumTfString)
+			, m_titleTf(Config.TitleTfString)
+		{
+		}
+
+		void run(threaded_process_status &p_status, abort_callback &p_abort) override {
+			try {
+				titleformat_object::ptr artistScript, albumScript, titleScript;
+				auto compiler = titleformat_compiler::get();
+				compiler->compile_safe_ex(artistScript, m_artistTf);
+				compiler->compile_safe_ex(albumScript, m_albumTf);
+				compiler->compile_safe_ex(titleScript, m_titleTf);
+
+				std::vector<TrackMeta> tracks;
+				std::vector<Listen> listens;
+				std::unordered_set<metadb_index_hash> seen;
+				auto client = clientByGUID(guid_foo_enhanced_playcount_index);
+				const t_size count = m_items.get_count();
+
+				for (t_size i = 0; i < count; i++) {
+					p_abort.check();
+					p_status.set_progress(i, count);
+					const metadb_handle_ptr &item = m_items[i];
+
+					metadb_index_hash hash;
+					if (!client->hashHandle(item, hash) || !seen.insert(hash).second) continue;
+
+					record_t record = getRecord(hash);
+					if (record.foobarPlaytimes.empty() && record.lastfmPlaytimes.empty()) continue;
+
+					metadb_info_container::ptr infoRef;
+					if (!item->get_info_ref(infoRef)) continue;
+					const file_info &info = infoRef->info();
+					const double length = info.get_length();
+
+					std::vector<int64_t> plays = collectPlays(
+						toUnix(record.foobarPlaytimes), toUnix(record.lastfmPlaytimes),
+						m_options.includeFoobar, m_options.includeLastfm,
+						(int64_t)std::llround(length), m_options.range);
+					if (plays.empty()) continue;
+
+					TrackMeta meta;
+					pfc::string8 text;
+					item->format_title(nullptr, text, artistScript, nullptr);
+					meta.artist = text.c_str();
+					item->format_title(nullptr, text, titleScript, nullptr);
+					meta.title = text.c_str();
+					item->format_title(nullptr, text, albumScript, nullptr);
+					meta.album = text.c_str();
+					meta.tracknumber = metaFirst(info, {"tracknumber"});
+					meta.durationMs = length > 0 ? std::llround(length * 1000) : 0;
+					meta.recordingMbid = metaFirst(info, {"musicbrainz_trackid", "musicbrainz track id"});
+					meta.releaseMbid = metaFirst(info, {"musicbrainz_albumid", "musicbrainz album id"});
+					meta.artistMbids = metaAll(info, {"musicbrainz_artistid", "musicbrainz artist id"});
+
+					const size_t trackIndex = tracks.size();
+					tracks.push_back(std::move(meta));
+					for (int64_t t : plays) {
+						listens.push_back({t, trackIndex});
+					}
+				}
+
+				m_trackCount = tracks.size();
+				m_listenCount = listens.size();
+				if (listens.empty()) return;
+
+				sortListens(listens);
+				p_status.set_item("Writing file...");
+				writeFile(tracks, listens);
+			}
+			catch (exception_aborted const &) {
+				// on_done() reports nothing on abort
+			}
+			catch (std::exception const &e) {
+				m_error = e.what();
+			}
+		}
+
+		void on_done(HWND p_wnd, bool p_was_aborted) override {
+			if (p_was_aborted) return;
+			if (!m_error.is_empty()) {
+				popup_message::g_complain("Could not export plays", m_error);
+			} else if (m_listenCount == 0) {
+				popup_message::g_show("No plays matched the selected sources and date range. No file was written.",
+					COMPONENT_NAME ": Export plays");
+			} else {
+				pfc::string8 msg;
+				msg << "Exported " << m_listenCount << " listens from " << m_trackCount << " tracks to:\n" << m_options.path;
+				popup_message::g_show(msg, COMPONENT_NAME ": Export plays");
+			}
+		}
+
+	private:
+		void writeFile(const std::vector<TrackMeta> &tracks, const std::vector<Listen> &listens) {
+			pfc::stringcvt::string_wide_from_utf8 widePath(m_options.path);
+			{
+				std::ofstream out(widePath.get_ptr(), std::ios::binary | std::ios::trunc);
+				if (!out) {
+					pfc::string8 msg;
+					msg << "Unable to open file for writing:\n" << m_options.path;
+					throw pfc::exception(msg);
+				}
+				if (m_options.listenBrainz) {
+					writeListenBrainz(out, tracks, listens, COMPONENT_VERSION);
+				} else {
+					writeLibreFm(out, tracks, listens);
+				}
+				out.flush();
+				if (out) return;
+			}
+			DeleteFileW(widePath.get_ptr());
+			pfc::string8 msg;
+			msg << "Error while writing file:\n" << m_options.path;
+			throw pfc::exception(msg);
+		}
+
+		const ExportOptions m_options;
+		const metadb_handle_list m_items;
+		const pfc::string8 m_artistTf, m_albumTf, m_titleTf;
+		pfc::string8 m_error;
+		size_t m_trackCount = 0;
+		size_t m_listenCount = 0;
+	};
+
+} // namespace
+
+	void RunExport(const ExportOptions &options, HWND parent) {
+		try {
+			metadb_handle_list items;
+			library_manager::get()->get_all_items(items);
+
+			service_ptr_t<threaded_process_callback> cb = new service_impl_t<export_task>(options, items);
+			threaded_process::get()->run_modeless(cb,
+				threaded_process::flag_show_progress | threaded_process::flag_show_abort | threaded_process::flag_show_item,
+				parent,
+				COMPONENT_NAME ": Exporting plays");
+		}
+		catch (std::exception const &e) {
+			popup_message::g_complain("Could not export plays", e);
+		}
+	}
+
+} // namespace foo_enhanced_playcount

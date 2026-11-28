@@ -18,9 +18,11 @@ namespace foo_enhanced_playcount {
 		bool RemoveDuplicateLastfmScrobbles;
 		bool autoPullScrobbles;
 		bool UnusedBool1;
-		bool UnusedBool2;
-		bool UnusedBool3;
-		bool UnusedBool4;
+		// Export settings. These reuse previously unused persisted slots whose stored defaults
+		// (false/true/true) match the desired defaults, so no config version bump is needed.
+		bool ExportLastfmPlays;
+		bool ExportFoobarPlays;
+		bool ExportFormatListenBrainz;	// false = Libre.fm TSV
 		bool CompareAlbumFields;
 		bool delayScrobbleRetrieval;
 
