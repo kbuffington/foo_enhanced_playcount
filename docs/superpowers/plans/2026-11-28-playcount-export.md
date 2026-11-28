@@ -31,26 +31,26 @@ Spec: `docs/superpowers/specs/2026-11-28-playcount-export-design.md`
 ## Tasks
 
 ### Task 1: ExportCore + tests
-- [ ] Write `tests/ExportCoreTests.cpp` covering: foobar-only, lastfm-only, merge drops foobar
+- [x] Write `tests/ExportCoreTests.cpp` covering: foobar-only, lastfm-only, merge drops foobar
       play within `[s, s+len+60]`, merge keeps play outside window, one scrobble absorbs at most
       one play, range from-only / to-only / both (inclusive), output sorted; JSON writer output
       (fields present/omitted, escaping); TSV writer (tab/newline sanitising, empty fields).
-- [ ] Run `tests\run_tests.bat` → fails to compile (no ExportCore).
-- [ ] Implement `src/ExportCore.h/.cpp`.
-- [ ] Run `tests\run_tests.bat` → all pass.
-- [ ] Commit.
+- [x] Run `tests\run_tests.bat` → fails to compile (no ExportCore).
+- [x] Implement `src/ExportCore.h/.cpp`.
+- [x] Run `tests\run_tests.bat` → all pass.
+- [x] Commit.
 
 ### Task 2: Config fields
-- [ ] Rename the three unused bools in `PlaycountConfig.h/.cpp`; build.
-- [ ] Commit.
+- [x] Rename the three unused bools in `PlaycountConfig.h/.cpp`; build.
+- [x] Commit.
 
 ### Task 3: Export runner
-- [ ] Implement `src/Export.h/.cpp`; add to vcxproj/filters; build Release x64.
-- [ ] Commit.
+- [x] Implement `src/Export.h/.cpp`; add to vcxproj/filters; build Release x64.
+- [x] Commit.
 
 ### Task 4: Preferences UI
-- [ ] Add resource IDs and controls; wire up `preferences.cpp`; build Release x64 and Win32.
-- [ ] Commit.
+- [x] Add resource IDs and controls; wire up `preferences.cpp`; build Release x64 and Win32.
+- [x] Commit.
 
 ### Task 5: Manual verification (in foobar2000)
 - [ ] Ranges: blank/blank, from only, to only, both, from > to (error).
