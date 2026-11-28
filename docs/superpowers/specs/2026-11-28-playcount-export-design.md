@@ -68,7 +68,10 @@ all options into an `ExportOptions` struct before starting.
    is what both target services expect). Each scrobble can absorb at most one foobar play.
 8. Collect all listens, sort ascending by timestamp, write the file.
 
-Timestamps are stored as Windows FILETIME; convert to Unix seconds for output.
+Timestamps are stored as Windows FILETIME; convert to Unix seconds for output. Times before
+2002-01-01 or more than a day in the future are corrupt (records have been seen holding 0, i.e.
+`filetimestamp_invalid`, which `pfc::fileTimeWtoU` wraps to a huge value). They are skipped,
+logged to the console with the track path, and counted in the completion popup.
 
 **Known limitation:** plays pinned to hashes that no longer match any library item cannot be
 exported (the hash cannot be reversed into metadata). The completion popup reports the number

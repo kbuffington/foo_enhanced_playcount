@@ -19,6 +19,16 @@ namespace exporter {
 	// close together (and closer than the track's length) are collapsed to the latest one.
 	constexpr int64_t kDuplicateScrobbleGapSeconds = 61;
 
+	// Earliest time accepted as a real listen: 2002-01-01, before foobar2000 or Audioscrobbler
+	// existed. Anything earlier in a record is corrupt (e.g. a stored filetimestamp_invalid).
+	constexpr int64_t kEarliestPlausibleListen = 1009843200;
+	// How far past "now" a listen may be, to allow for clock skew.
+	constexpr int64_t kFutureToleranceSeconds = 86400;
+
+	// Converts a Windows FILETIME to Unix seconds (rounded like pfc::fileTimeWtoU, but without
+	// unsigned wraparound). Returns false if the time isn't plausible as a listen.
+	bool plausibleUnixTime(uint64_t fileTime, int64_t nowUnix, int64_t &unixOut);
+
 	// Inclusive range. Defaults to unbounded on both ends.
 	struct DateRange {
 		int64_t from = (std::numeric_limits<int64_t>::min)();

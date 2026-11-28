@@ -62,11 +62,19 @@ namespace {
 	// foobar's play times (see lastfm.cpp). Export the real start time instead.
 	constexpr int64_t kStoredScrobbleOffsetSeconds = 61;
 
-	std::vector<int64_t> toUnix(const std::vector<t_filetimestamp> &times, int64_t offsetSeconds = 0) {
+	// Converts stored times to Unix seconds, dropping corrupt ones (counted in `skipped`).
+	std::vector<int64_t> toUnix(const std::vector<t_filetimestamp> &times, int64_t nowUnix,
+		size_t &skipped, int64_t offsetSeconds = 0)
+	{
 		std::vector<int64_t> out;
 		out.reserve(times.size());
-		for (t_filetimestamp t : times) {
-			out.push_back((int64_t)pfc::fileTimeWtoU(t) - offsetSeconds);
+		for (t_filetimestamp ft : times) {
+			int64_t t;
+			if (plausibleUnixTime(ft, nowUnix, t)) {
+				out.push_back(t - offsetSeconds);
+			} else {
+				skipped++;
+			}
 		}
 		return out;
 	}
@@ -113,6 +121,7 @@ namespace {
 				std::unordered_map<std::string, size_t> groupIndex;
 				std::unordered_set<metadb_index_hash> seen;
 				auto client = clientByGUID(guid_foo_enhanced_playcount_index);
+				const int64_t now = (int64_t)pfc::fileTimeWtoU(filetimestamp_from_system_timer());
 				const t_size count = m_items.get_count();
 
 				for (t_size i = 0; i < count; i++) {
@@ -145,14 +154,27 @@ namespace {
 					meta.releaseMbid = metaFirst(info, {"musicbrainz_albumid", "musicbrainz album id"});
 					meta.artistMbids = metaAll(info, {"musicbrainz_artistid", "musicbrainz artist id"});
 
+					size_t skipped = 0;
+					std::vector<int64_t> foobar, lastfm;
+					if (m_options.includeFoobar) {
+						foobar = toUnix(record.foobarPlaytimes, now, skipped);
+					}
+					if (m_options.includeLastfm) {
+						lastfm = toUnix(record.lastfmPlaytimes, now, skipped, kStoredScrobbleOffsetSeconds);
+					}
+					if (skipped) {
+						m_skippedCount += skipped;
+						FB2K_console_formatter() << COMPONENT_NAME ": Export skipped " << skipped
+							<< " invalid play time(s) for \"" << meta.artist.c_str() << " - "
+							<< meta.title.c_str() << "\" (" << item->get_path() << ")";
+					}
+
 					auto found = groupIndex.emplace(groupKey(meta), groups.size());
 					if (found.second) {
 						groups.emplace_back();
 						groups.back().meta = std::move(meta);
 					}
 					TrackGroup &group = groups[found.first->second];
-					std::vector<int64_t> foobar = toUnix(record.foobarPlaytimes);
-					std::vector<int64_t> lastfm = toUnix(record.lastfmPlaytimes, kStoredScrobbleOffsetSeconds);
 					group.foobarPlays.insert(group.foobarPlays.end(), foobar.begin(), foobar.end());
 					group.lastfmPlays.insert(group.lastfmPlays.end(), lastfm.begin(), lastfm.end());
 					group.durationSeconds = (std::max)(group.durationSeconds, (int64_t)std::llround(length));
@@ -199,6 +221,9 @@ namespace {
 			} else {
 				pfc::string8 msg;
 				msg << "Exported " << m_listenCount << " listens from " << m_trackCount << " tracks to:\n" << m_options.path;
+				if (m_skippedCount) {
+					msg << "\n\nSkipped " << m_skippedCount << " invalid play time(s); see the console for the affected tracks.";
+				}
 				popup_message::g_show(msg, COMPONENT_NAME ": Export plays");
 			}
 		}
@@ -233,6 +258,7 @@ namespace {
 		pfc::string8 m_error;
 		size_t m_trackCount = 0;
 		size_t m_listenCount = 0;
+		size_t m_skippedCount = 0;
 	};
 
 } // namespace

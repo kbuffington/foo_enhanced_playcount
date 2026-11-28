@@ -6,6 +6,18 @@
 namespace foo_enhanced_playcount {
 namespace exporter {
 
+	bool plausibleUnixTime(uint64_t fileTime, int64_t nowUnix, int64_t &unixOut) {
+		const uint64_t kUnixEpochFileTime = 116444736000000000ULL;
+		const uint64_t kTicksPerSecond = 10000000ULL;
+		if (fileTime < kUnixEpochFileTime) return false;
+		const uint64_t seconds = (fileTime - kUnixEpochFileTime + kTicksPerSecond / 2) / kTicksPerSecond;
+		if (seconds > (uint64_t)(std::numeric_limits<int64_t>::max)()) return false;
+		const int64_t t = (int64_t)seconds;
+		if (t < kEarliestPlausibleListen || t > nowUnix + kFutureToleranceSeconds) return false;
+		unixOut = t;
+		return true;
+	}
+
 	std::vector<int64_t> collectPlays(std::vector<int64_t> foobarPlays, std::vector<int64_t> lastfmPlays,
 		bool includeFoobar, bool includeLastfm, int64_t durationSeconds, const DateRange &range)
 	{

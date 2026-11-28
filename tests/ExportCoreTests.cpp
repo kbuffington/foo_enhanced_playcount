@@ -129,6 +129,29 @@ static void test_range() {
 	CHECK((collectPlays(plays, {}, true, false, 0, DateRange()) == plays));
 }
 
+static uint64_t unixToFileTime(int64_t t) {
+	return (uint64_t)t * 10000000ULL + 116444736000000000ULL;
+}
+
+static void test_plausible_unix_time() {
+	const int64_t now = 1795900000;	// 2026-11-28
+	int64_t t = -1;
+	CHECK(plausibleUnixTime(unixToFileTime(1249513118), now, t) && t == 1249513118);
+	// rounds to the nearest second like pfc::fileTimeWtoU
+	CHECK(plausibleUnixTime(unixToFileTime(1249513118) + 5000000, now, t) && t == 1249513119);
+	// filetimestamp_invalid (0) and other pre-1970 values seen in real records
+	CHECK(!plausibleUnixTime(0, now, t));
+	CHECK(!plausibleUnixTime(12875448384ULL, now, t));
+	CHECK(!plausibleUnixTime(21465448384ULL, now, t));
+	// before 2002-01-01
+	CHECK(!plausibleUnixTime(unixToFileTime(kEarliestPlausibleListen - 1), now, t));
+	CHECK(plausibleUnixTime(unixToFileTime(kEarliestPlausibleListen), now, t));
+	// future: up to one day of clock skew is allowed
+	CHECK(plausibleUnixTime(unixToFileTime(now + kFutureToleranceSeconds), now, t));
+	CHECK(!plausibleUnixTime(unixToFileTime(now + kFutureToleranceSeconds + 1), now, t));
+	CHECK(!plausibleUnixTime(0xFFFFFFFFFFFFFFFFULL, now, t));
+}
+
 static void test_sort_listens() {
 	std::vector<Listen> l = {{300, 0}, {100, 1}, {200, 0}};
 	sortListens(l);
@@ -243,6 +266,7 @@ int main() {
 	test_merge_multiple();
 	test_merge_before_range_filter();
 	test_range();
+	test_plausible_unix_time();
 	test_sort_listens();
 	test_listenbrainz_full();
 	test_listenbrainz_omits_missing();
