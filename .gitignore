@@ -364,3 +364,5 @@ MigrationBackup/
 
 # Storing PDBs just in case
 !pdbs/**/*.pdb
+
+tests/build/

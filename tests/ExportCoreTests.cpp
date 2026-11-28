@@ -1,0 +1,197 @@
+// Standalone tests for ExportCore (no foobar2000 dependencies).
+// Build & run: tests\run_tests.bat
+#include "../src/ExportCore.h"
+#include <cstdio>
+#include <sstream>
+#include <string>
+#include <vector>
+
+using namespace foo_enhanced_playcount::exporter;
+
+static int g_failures = 0;
+static int g_checks = 0;
+
+#define CHECK(cond) do { ++g_checks; if (!(cond)) { ++g_failures; \
+	std::printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond); } } while (0)
+
+static bool contains(const std::string &haystack, const std::string &needle) {
+	return haystack.find(needle) != std::string::npos;
+}
+
+typedef std::vector<int64_t> Times;
+
+static void test_foobar_only() {
+	Times r = collectPlays({300, 100, 200}, {150}, true, false, 180, DateRange());
+	CHECK((r == Times{100, 200, 300}));
+}
+
+static void test_lastfm_only() {
+	Times r = collectPlays({100}, {500, 400}, false, true, 180, DateRange());
+	CHECK((r == Times{400, 500}));
+}
+
+static void test_neither() {
+	Times r = collectPlays({100}, {500}, false, false, 180, DateRange());
+	CHECK(r.empty());
+}
+
+static void test_merge_drops_duplicate_within_window() {
+	// scrobble at 1000, track 180s long -> window [1000, 1240]
+	Times r = collectPlays({1060}, {1000}, true, true, 180, DateRange());
+	CHECK((r == Times{1000}));
+	r = collectPlays({1240}, {1000}, true, true, 180, DateRange());
+	CHECK((r == Times{1000}));
+	r = collectPlays({1000}, {1000}, true, true, 180, DateRange());
+	CHECK((r == Times{1000}));
+}
+
+static void test_merge_keeps_plays_outside_window() {
+	Times r = collectPlays({1241}, {1000}, true, true, 180, DateRange());
+	CHECK((r == Times{1000, 1241}));
+	r = collectPlays({999}, {1000}, true, true, 180, DateRange());
+	CHECK((r == Times{999, 1000}));
+}
+
+static void test_merge_zero_length_uses_slack_only() {
+	Times r = collectPlays({1060}, {1000}, true, true, 0, DateRange());
+	CHECK((r == Times{1000}));
+	r = collectPlays({1061}, {1000}, true, true, 0, DateRange());
+	CHECK((r == Times{1000, 1061}));
+}
+
+static void test_merge_scrobble_absorbs_only_one_play() {
+	Times r = collectPlays({1010, 1020}, {1000}, true, true, 180, DateRange());
+	CHECK((r == Times{1000, 1020}));
+}
+
+static void test_merge_multiple() {
+	Times r = collectPlays({1060, 5060, 9000}, {1000, 5000}, true, true, 180, DateRange());
+	CHECK((r == Times{1000, 5000, 9000}));
+}
+
+static void test_merge_before_range_filter() {
+	// Scrobble just before range start, its foobar duplicate inside range: the duplicate is
+	// still removed and the scrobble is out of range, so nothing is exported.
+	DateRange range;
+	range.from = 1050;
+	Times r = collectPlays({1060}, {1000}, true, true, 180, range);
+	CHECK(r.empty());
+}
+
+static void test_range() {
+	Times plays = {100, 200, 300, 400};
+	DateRange from;
+	from.from = 200;
+	CHECK((collectPlays(plays, {}, true, false, 0, from) == Times{200, 300, 400}));
+	DateRange to;
+	to.to = 300;
+	CHECK((collectPlays(plays, {}, true, false, 0, to) == Times{100, 200, 300}));
+	DateRange both;
+	both.from = 200;
+	both.to = 300;
+	CHECK((collectPlays(plays, {}, true, false, 0, both) == Times{200, 300}));
+	CHECK((collectPlays(plays, {}, true, false, 0, DateRange()) == plays));
+}
+
+static void test_sort_listens() {
+	std::vector<Listen> l = {{300, 0}, {100, 1}, {200, 0}};
+	sortListens(l);
+	CHECK(l[0].listenedAt == 100 && l[1].listenedAt == 200 && l[2].listenedAt == 300);
+}
+
+static TrackMeta fullTrack() {
+	TrackMeta t;
+	t.artist = "Artist \"Q\"";
+	t.title = "Title";
+	t.album = "Album";
+	t.tracknumber = "3";
+	t.durationMs = 245000;
+	t.recordingMbid = "rec-id";
+	t.releaseMbid = "rel-id";
+	t.artistMbids = {"a1", "a2"};
+	return t;
+}
+
+static void test_listenbrainz_full() {
+	std::ostringstream out;
+	writeListenBrainz(out, {fullTrack()}, {{1700000000, 0}}, "9.9.9");
+	std::string s = out.str();
+	CHECK(s.front() == '[' && s.back() == ']');
+	CHECK(contains(s, "\"listened_at\":1700000000"));
+	CHECK(contains(s, "\"artist_name\":\"Artist \\\"Q\\\"\""));
+	CHECK(contains(s, "\"track_name\":\"Title\""));
+	CHECK(contains(s, "\"release_name\":\"Album\""));
+	CHECK(contains(s, "\"tracknumber\":\"3\""));
+	CHECK(contains(s, "\"duration_ms\":245000"));
+	CHECK(contains(s, "\"recording_mbid\":\"rec-id\""));
+	CHECK(contains(s, "\"release_mbid\":\"rel-id\""));
+	CHECK(contains(s, "\"artist_mbids\":[\"a1\",\"a2\"]"));
+	CHECK(contains(s, "\"media_player\":\"foobar2000\""));
+	CHECK(contains(s, "\"submission_client\":\"foo_enhanced_playcount\""));
+	CHECK(contains(s, "\"submission_client_version\":\"9.9.9\""));
+}
+
+static void test_listenbrainz_omits_missing() {
+	TrackMeta t;
+	t.artist = "A";
+	t.title = "T";
+	std::ostringstream out;
+	writeListenBrainz(out, {t}, {{1, 0}, {2, 0}}, "1");
+	std::string s = out.str();
+	CHECK(!contains(s, "release_name"));
+	CHECK(!contains(s, "tracknumber"));
+	CHECK(!contains(s, "duration_ms"));
+	CHECK(!contains(s, "mbid"));
+	CHECK(contains(s, "\"listened_at\":1"));
+	CHECK(contains(s, "},{"));	// two listens
+}
+
+static void test_listenbrainz_empty() {
+	std::ostringstream out;
+	writeListenBrainz(out, {}, {}, "1");
+	CHECK(out.str() == "[]");
+}
+
+static void test_listenbrainz_utf8() {
+	TrackMeta t;
+	t.artist = "Bj\xC3\xB6rk";	// Björk
+	t.title = "T";
+	std::ostringstream out;
+	writeListenBrainz(out, {t}, {{1, 0}}, "1");
+	CHECK(contains(out.str(), "Bj\xC3\xB6rk"));
+}
+
+static void test_librefm() {
+	TrackMeta t = fullTrack();
+	t.title = "Ti\ttle\r\nX";
+	TrackMeta bare;
+	bare.artist = "A";
+	bare.title = "T";
+	std::ostringstream out;
+	writeLibreFm(out, {t, bare}, {{100, 0}, {200, 1}});
+	CHECK(out.str() ==
+		"100\tTi tle  X\tArtist \"Q\"\tAlbum\trec-id\ta1\trel-id\n"
+		"200\tT\tA\t\t\t\t\n");
+}
+
+int main() {
+	test_foobar_only();
+	test_lastfm_only();
+	test_neither();
+	test_merge_drops_duplicate_within_window();
+	test_merge_keeps_plays_outside_window();
+	test_merge_zero_length_uses_slack_only();
+	test_merge_scrobble_absorbs_only_one_play();
+	test_merge_multiple();
+	test_merge_before_range_filter();
+	test_range();
+	test_sort_listens();
+	test_listenbrainz_full();
+	test_listenbrainz_omits_missing();
+	test_listenbrainz_empty();
+	test_listenbrainz_utf8();
+	test_librefm();
+
+	std::printf("%d checks, %d failures\n", g_checks, g_failures);
+	return g_failures ? 1 : 0;
+}

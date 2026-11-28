@@ -1,0 +1,120 @@
+#include "ExportCore.h"
+#include <algorithm>
+#include "rapidjson/ostreamwrapper.h"
+#include "rapidjson/writer.h"
+
+namespace foo_enhanced_playcount {
+namespace exporter {
+
+	std::vector<int64_t> collectPlays(std::vector<int64_t> foobarPlays, std::vector<int64_t> lastfmPlays,
+		bool includeFoobar, bool includeLastfm, int64_t durationSeconds, const DateRange &range)
+	{
+		std::vector<int64_t> plays;
+		if (!includeFoobar) foobarPlays.clear();
+		if (!includeLastfm) lastfmPlays.clear();
+		std::sort(foobarPlays.begin(), foobarPlays.end());
+		std::sort(lastfmPlays.begin(), lastfmPlays.end());
+
+		const int64_t window = (std::max)(durationSeconds, (int64_t)0) + kMergeSlackSeconds;
+		size_t s = 0;	// next unused scrobble
+		for (int64_t play : foobarPlays) {
+			// scrobbles whose window ends before this play can't match it or any later play
+			while (s < lastfmPlays.size() && lastfmPlays[s] + window < play) {
+				s++;
+			}
+			if (s < lastfmPlays.size() && lastfmPlays[s] <= play) {
+				s++;	// duplicate of this scrobble; keep the scrobble, drop the foobar play
+				continue;
+			}
+			plays.push_back(play);
+		}
+		plays.insert(plays.end(), lastfmPlays.begin(), lastfmPlays.end());
+
+		plays.erase(std::remove_if(plays.begin(), plays.end(),
+			[&range](int64_t t) { return !range.contains(t); }), plays.end());
+		std::sort(plays.begin(), plays.end());
+		return plays;
+	}
+
+	void sortListens(std::vector<Listen> &listens) {
+		std::stable_sort(listens.begin(), listens.end(),
+			[](const Listen &a, const Listen &b) { return a.listenedAt < b.listenedAt; });
+	}
+
+	void writeListenBrainz(std::ostream &out, const std::vector<TrackMeta> &tracks,
+		const std::vector<Listen> &listens, const char *clientVersion)
+	{
+		rapidjson::OStreamWrapper stream(out);
+		rapidjson::Writer<rapidjson::OStreamWrapper> w(stream);
+		auto str = [&w](const std::string &s) {
+			w.String(s.c_str(), (rapidjson::SizeType)s.size());
+		};
+
+		w.StartArray();
+		for (const Listen &listen : listens) {
+			const TrackMeta &t = tracks[listen.track];
+			w.StartObject();
+			w.Key("listened_at");
+			w.Int64(listen.listenedAt);
+			w.Key("track_metadata");
+			w.StartObject();
+			w.Key("artist_name"); str(t.artist);
+			w.Key("track_name"); str(t.title);
+			if (!t.album.empty()) {
+				w.Key("release_name"); str(t.album);
+			}
+			w.Key("additional_info");
+			w.StartObject();
+			if (!t.tracknumber.empty()) {
+				w.Key("tracknumber"); str(t.tracknumber);
+			}
+			if (t.durationMs > 0) {
+				w.Key("duration_ms"); w.Int64(t.durationMs);
+			}
+			if (!t.recordingMbid.empty()) {
+				w.Key("recording_mbid"); str(t.recordingMbid);
+			}
+			if (!t.releaseMbid.empty()) {
+				w.Key("release_mbid"); str(t.releaseMbid);
+			}
+			if (!t.artistMbids.empty()) {
+				w.Key("artist_mbids");
+				w.StartArray();
+				for (const std::string &id : t.artistMbids) str(id);
+				w.EndArray();
+			}
+			w.Key("media_player"); w.String("foobar2000");
+			w.Key("submission_client"); w.String("foo_enhanced_playcount");
+			w.Key("submission_client_version"); w.String(clientVersion);
+			w.EndObject();	// additional_info
+			w.EndObject();	// track_metadata
+			w.EndObject();	// listen
+		}
+		w.EndArray();
+		stream.Flush();
+	}
+
+	static std::string sanitizeTsvField(const std::string &s) {
+		std::string r(s);
+		std::replace_if(r.begin(), r.end(),
+			[](char c) { return c == '\t' || c == '\r' || c == '\n'; }, ' ');
+		return r;
+	}
+
+	void writeLibreFm(std::ostream &out, const std::vector<TrackMeta> &tracks,
+		const std::vector<Listen> &listens)
+	{
+		for (const Listen &listen : listens) {
+			const TrackMeta &t = tracks[listen.track];
+			out << listen.listenedAt << '\t'
+				<< sanitizeTsvField(t.title) << '\t'
+				<< sanitizeTsvField(t.artist) << '\t'
+				<< sanitizeTsvField(t.album) << '\t'
+				<< sanitizeTsvField(t.recordingMbid) << '\t'
+				<< sanitizeTsvField(t.artistMbids.empty() ? std::string() : t.artistMbids.front()) << '\t'
+				<< sanitizeTsvField(t.releaseMbid) << '\n';
+		}
+	}
+
+} // namespace exporter
+} // namespace foo_enhanced_playcount

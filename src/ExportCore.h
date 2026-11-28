@@ -1,0 +1,60 @@
+#pragma once
+// Pure export logic with no foobar2000 dependencies, so it can be unit tested standalone
+// (see tests/ExportCoreTests.cpp). All timestamps are Unix seconds.
+#include <cstdint>
+#include <limits>
+#include <ostream>
+#include <string>
+#include <vector>
+
+namespace foo_enhanced_playcount {
+namespace exporter {
+
+	// Extra seconds added to the track length when deciding if a foobar play and a last.fm
+	// scrobble are the same listen.
+	constexpr int64_t kMergeSlackSeconds = 60;
+
+	// Inclusive range. Defaults to unbounded on both ends.
+	struct DateRange {
+		int64_t from = (std::numeric_limits<int64_t>::min)();
+		int64_t to = (std::numeric_limits<int64_t>::max)();
+		bool contains(int64_t t) const { return t >= from && t <= to; }
+	};
+
+	struct TrackMeta {
+		std::string artist;
+		std::string title;
+		std::string album;
+		std::string tracknumber;
+		std::string recordingMbid;
+		std::string releaseMbid;
+		std::vector<std::string> artistMbids;
+		int64_t durationMs = 0;
+	};
+
+	struct Listen {
+		int64_t listenedAt;
+		size_t track;	// index into the TrackMeta vector
+	};
+
+	// Combines the selected play sources for one track and filters them to the range.
+	// When both sources are included, a foobar play that falls within
+	// [scrobble, scrobble + durationSeconds + kMergeSlackSeconds] is treated as a duplicate of
+	// that scrobble and dropped; each scrobble absorbs at most one foobar play. Merging happens
+	// before range filtering. Result is sorted ascending.
+	std::vector<int64_t> collectPlays(std::vector<int64_t> foobarPlays, std::vector<int64_t> lastfmPlays,
+		bool includeFoobar, bool includeLastfm, int64_t durationSeconds, const DateRange &range);
+
+	void sortListens(std::vector<Listen> &listens);
+
+	// JSON array of ListenBrainz listen objects.
+	void writeListenBrainz(std::ostream &out, const std::vector<TrackMeta> &tracks,
+		const std::vector<Listen> &listens, const char *clientVersion);
+
+	// Tab-separated lines as read by GNU FM's libreimport.py:
+	// timestamp, track, artist, album, track MBID, artist MBID, album MBID
+	void writeLibreFm(std::ostream &out, const std::vector<TrackMeta> &tracks,
+		const std::vector<Listen> &listens);
+
+} // namespace exporter
+} // namespace foo_enhanced_playcount
