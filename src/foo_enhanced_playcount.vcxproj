@@ -371,6 +371,7 @@ copy /Y "$(TargetPath)" "D:\Source\foobar2000-2.0x64_portable\profile\user-compo
     <ClCompile Include="thread_pool.cpp" />
     <ClCompile Include="Export.cpp" />
     <ClCompile Include="ExportCore.cpp" />
+    <ClCompile Include="ExportPreferences.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Bindings.h" />

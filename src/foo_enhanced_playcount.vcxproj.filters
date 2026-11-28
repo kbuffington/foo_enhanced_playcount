@@ -43,6 +43,9 @@
     <ClCompile Include="ExportCore.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="ExportPreferences.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="fields.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

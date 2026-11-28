@@ -50,7 +50,7 @@ END
 // Dialog
 //
 
-IDD_PREFERENCES DIALOGEX 0, 0, 332, 304
+IDD_PREFERENCES DIALOGEX 0, 0, 332, 288
 STYLE DS_SETFONT | WS_CHILD
 FONT 8, "Microsoft Sans Serif", 400, 0, 0x0
 BEGIN
@@ -78,18 +78,26 @@ BEGIN
     EDITTEXT        IDC_EPC_ALBUM_STRING,77,184,219,12,ES_AUTOHSCROLL
     LTEXT           "Title:",IDC_STATIC,34,202,41,8
     EDITTEXT        IDC_EPC_TITLE_STRING,77,200,219,12,ES_AUTOHSCROLL
-    GROUPBOX        "Export plays",IDC_STATIC,16,234,299,64
+END
+
+IDD_EXPORT_PREFERENCES DIALOGEX 0, 0, 332, 288
+STYLE DS_SETFONT | WS_CHILD
+FONT 8, "Microsoft Sans Serif", 400, 0, 0x0
+BEGIN
+    GROUPBOX        "Export plays",IDC_STATIC,16,18,299,158
+    LTEXT           "Export plays recorded by this component to a file that can be imported into ListenBrainz or Libre.fm.",IDC_STATIC,26,32,280,18
     CONTROL         "Include foobar2000 plays",IDC_EXPORT_FOOBAR,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,26,247,110,10
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,26,56,150,10
     CONTROL         "Include last.fm scrobbles",IDC_EXPORT_LASTFM,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,145,247,110,10
-    LTEXT           "Format:",IDC_STATIC,26,264,30,8
-    COMBOBOX        IDC_EXPORT_FORMAT,60,262,150,60,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
-    LTEXT           "From:",IDC_STATIC,26,281,22,8
-    CONTROL         "",IDC_EXPORT_FROM,"SysDateTimePick32",DTS_RIGHTALIGN | DTS_SHOWNONE | WS_TABSTOP,50,279,80,13
-    LTEXT           "To:",IDC_STATIC,138,281,14,8
-    CONTROL         "",IDC_EXPORT_TO,"SysDateTimePick32",DTS_RIGHTALIGN | DTS_SHOWNONE | WS_TABSTOP,154,279,80,13
-    PUSHBUTTON      "Export...",IDC_EXPORT_BUTTON,245,278,60,14
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,26,71,150,10
+    LTEXT           "Format:",IDC_STATIC,26,92,40,8
+    COMBOBOX        IDC_EXPORT_FORMAT,70,90,160,60,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "From:",IDC_STATIC,26,111,40,8
+    CONTROL         "",IDC_EXPORT_FROM,"SysDateTimePick32",DTS_RIGHTALIGN | DTS_SHOWNONE | WS_TABSTOP,70,109,90,13
+    LTEXT           "To:",IDC_STATIC,170,111,16,8
+    CONTROL         "",IDC_EXPORT_TO,"SysDateTimePick32",DTS_RIGHTALIGN | DTS_SHOWNONE | WS_TABSTOP,190,109,90,13
+    PUSHBUTTON      "Export...",IDC_EXPORT_BUTTON,245,130,60,14
+    LTEXT           "Leave a date unchecked for no limit on that end. Only tracks currently in your media library can be exported.",IDC_STATIC,26,152,280,18
 END
 
 
@@ -106,7 +114,15 @@ BEGIN
         LEFTMARGIN, 7
         RIGHTMARGIN, 325
         TOPMARGIN, 7
-        BOTTOMMARGIN, 297
+        BOTTOMMARGIN, 281
+    END
+
+    IDD_EXPORT_PREFERENCES, DIALOG
+    BEGIN
+        LEFTMARGIN, 7
+        RIGHTMARGIN, 325
+        TOPMARGIN, 7
+        BOTTOMMARGIN, 281
     END
 END
 #endif    // APSTUDIO_INVOKED

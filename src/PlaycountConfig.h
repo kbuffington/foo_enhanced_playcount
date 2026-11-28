@@ -8,6 +8,11 @@ namespace foo_enhanced_playcount {
 	__declspec(selectany) extern char const* const DefaultAlbumTfString = "%album%";
 	__declspec(selectany) extern char const* const DefaultTitleTfString = "%title%";
 
+	// "Enhanced Playback Statistics" preferences page; parent of the "Export plays" page
+	// {BC1EA6C0-0731-4CEA-81AF-0CB211EE4C9D}
+	__declspec(selectany) extern const GUID guid_preferences_page =
+		{ 0xbc1ea6c0, 0x731, 0x4cea,{ 0x81, 0xaf, 0xc, 0xb2, 0x11, 0xee, 0x4c, 0x9d } };
+
 	class PlaycountConfig : public cfg_var {
 	public:
 		PlaycountConfig();

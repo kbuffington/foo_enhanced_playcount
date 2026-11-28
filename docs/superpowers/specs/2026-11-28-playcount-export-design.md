@@ -7,9 +7,11 @@ Date: 2026-11-28
 Let users export the play history stored by foo_enhanced_playcount to a file that can be
 imported into ListenBrainz or Libre.fm (GNU FM).
 
-## UI (Preferences page, `IDD_PREFERENCES`)
+## UI ("Export plays" preferences sub-page)
 
-Add an **"Export plays"** group box below "Field mappings" (dialog grows taller) containing:
+The main preferences page is a fixed size, so export lives on its own child page,
+**Enhanced Playback Statistics → Export plays** (`IDD_EXPORT_PREFERENCES`,
+`src/ExportPreferences.cpp`), parented via `guid_preferences_page`. It contains:
 
 | Control | Type | Default |
 |---|---|---|

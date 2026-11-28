@@ -3,6 +3,7 @@
 // Used by foo_enhanced_playcount.rc
 //
 #define IDD_PREFERENCES                 148
+#define IDD_EXPORT_PREFERENCES          149
 #define IDC_EPC_LASTFM_NAME             1001
 #define IDC_ENABLE_LASTFM_PLAYCOUNTS    1002
 #define IDC_EPC_ARTIST_STRING           1003
@@ -27,7 +28,7 @@
 //
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
-#define _APS_NEXT_RESOURCE_VALUE        104
+#define _APS_NEXT_RESOURCE_VALUE        150
 #define _APS_NEXT_COMMAND_VALUE         40001
 #define _APS_NEXT_CONTROL_VALUE         1033
 #define _APS_NEXT_SYMED_VALUE           101
