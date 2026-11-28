@@ -52,14 +52,17 @@ all options into an `ExportOptions` struct before starting.
    - tracknumber, length, and MusicBrainz tags if present
      (`musicbrainz_trackid`, `musicbrainz_albumid`, `musicbrainz_artistid` — may be multi-value).
 5. Gather timestamps from the selected sources, filtered to the date range.
-6. **Merge** (only when both sources are selected): a foobar play is a duplicate of a last.fm
+6. **Collapse duplicate scrobbles**: older component versions stored scrobble times at +0s or
+   +60s (now +61s), so re-pulled records can contain the same scrobble twice up to 61s apart.
+   Scrobbles of one track <= 61s apart (and closer than the track length) collapse to the latest.
+7. **Merge** (only when both sources are selected): a foobar play is a duplicate of a last.fm
    scrobble of the same record if
    `scrobble_time - 60s <= foobar_time <= scrobble_time + track_length + 60s`.
    Stored scrobble times are 61s after last.fm's real start time (lastfm.cpp shifts them to
    line up with foobar's play times); the export subtracts that offset first.
    Duplicates are dropped and the scrobble is kept (its timestamp reflects track start, which
    is what both target services expect). Each scrobble can absorb at most one foobar play.
-7. Collect all listens, sort ascending by timestamp, write the file.
+8. Collect all listens, sort ascending by timestamp, write the file.
 
 Timestamps are stored as Windows FILETIME; convert to Unix seconds for output.
 

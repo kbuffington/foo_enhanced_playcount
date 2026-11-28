@@ -14,6 +14,11 @@ namespace exporter {
 	// play and a last.fm scrobble are the same listen.
 	constexpr int64_t kMergeSlackSeconds = 60;
 
+	// Older component versions stored scrobble times with a +0s or +60s offset (now +61s), so a
+	// re-pulled record can hold the same scrobble up to 61s apart. Scrobbles of one track this
+	// close together (and closer than the track's length) are collapsed to the latest one.
+	constexpr int64_t kDuplicateScrobbleGapSeconds = 61;
+
 	// Inclusive range. Defaults to unbounded on both ends.
 	struct DateRange {
 		int64_t from = (std::numeric_limits<int64_t>::min)();
@@ -38,6 +43,7 @@ namespace exporter {
 	};
 
 	// Combines the selected play sources for one track and filters them to the range.
+	// Duplicate scrobbles (see kDuplicateScrobbleGapSeconds) are collapsed first.
 	// When both sources are included, a foobar play that falls within
 	// [scrobble - kMergeSlackSeconds, scrobble + durationSeconds + kMergeSlackSeconds] is a duplicate of
 	// that scrobble and dropped; each scrobble absorbs at most one foobar play. Merging happens

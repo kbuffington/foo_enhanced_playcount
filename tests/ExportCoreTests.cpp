@@ -61,6 +61,27 @@ static void test_merge_play_shortly_before_scrobble() {
 	CHECK((r == Times{1249513118}));
 }
 
+static void test_legacy_duplicate_scrobbles_collapse() {
+	// Same scrobble stored by component versions with +0s and +60s offsets (real data)
+	Times r = collectPlays({}, {1249513058, 1249513118}, false, true, 300, DateRange());
+	CHECK((r == Times{1249513118}));
+	// +60s and +61s offsets: 1s apart
+	r = collectPlays({}, {1000, 1001}, false, true, 300, DateRange());
+	CHECK((r == Times{1001}));
+	// all three generations of the same scrobble
+	r = collectPlays({}, {1000, 1060, 1061}, false, true, 300, DateRange());
+	CHECK((r == Times{1061}));
+	// genuine repeat plays more than 61s apart are kept
+	r = collectPlays({}, {1000, 1062}, false, true, 60, DateRange());
+	CHECK((r == Times{1000, 1062}));
+	// short track played twice back to back: gap not shorter than the track, so both kept
+	r = collectPlays({}, {1000, 1045}, false, true, 45, DateRange());
+	CHECK((r == Times{1000, 1045}));
+	// collapse also applies before merging with foobar plays
+	r = collectPlays({1119}, {1058, 1118}, true, true, 300, DateRange());
+	CHECK((r == Times{1118}));
+}
+
 static void test_merge_zero_length_uses_slack_only() {
 	Times r = collectPlays({1060}, {1000}, true, true, 0, DateRange());
 	CHECK((r == Times{1000}));
@@ -206,6 +227,7 @@ int main() {
 	test_merge_drops_duplicate_within_window();
 	test_merge_keeps_plays_outside_window();
 	test_merge_zero_length_uses_slack_only();
+	test_legacy_duplicate_scrobbles_collapse();
 	test_merge_play_shortly_before_scrobble();
 	test_merge_scrobble_absorbs_only_one_play();
 	test_merge_multiple();

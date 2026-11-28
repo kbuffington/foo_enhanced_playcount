@@ -15,6 +15,21 @@ namespace exporter {
 		std::sort(foobarPlays.begin(), foobarPlays.end());
 		std::sort(lastfmPlays.begin(), lastfmPlays.end());
 
+		// Collapse the same scrobble stored at different offsets; keep the latest (current
+		// offset, so closest to last.fm's real time after the caller removes it)
+		std::vector<int64_t> scrobbles;
+		for (int64_t t : lastfmPlays) {
+			if (!scrobbles.empty()) {
+				const int64_t gap = t - scrobbles.back();
+				if (gap <= kDuplicateScrobbleGapSeconds && (durationSeconds <= 0 || gap < durationSeconds)) {
+					scrobbles.back() = t;
+					continue;
+				}
+			}
+			scrobbles.push_back(t);
+		}
+		lastfmPlays.swap(scrobbles);
+
 		const int64_t window = (std::max)(durationSeconds, (int64_t)0) + kMergeSlackSeconds;
 		size_t s = 0;	// next unused scrobble
 		for (int64_t play : foobarPlays) {
