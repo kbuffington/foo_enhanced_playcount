@@ -4,7 +4,9 @@
 #include "PlaycountConfig.h"
 #include "PlayedTimes.h"
 #include <cmath>
+#include <cctype>
 #include <fstream>
+#include <unordered_map>
 #include <unordered_set>
 
 namespace foo_enhanced_playcount {
@@ -69,6 +71,25 @@ namespace {
 		return out;
 	}
 
+	// All plays for one exported track. Several library files (and so several records) can
+	// map to the same artist/title/album, e.g. copies of an album whose date or track number
+	// tags differ. Scrobbles are matched by those fields, so each copy holds the same
+	// scrobbles and they must be combined before collapsing duplicates.
+	struct TrackGroup {
+		TrackMeta meta;
+		std::vector<int64_t> foobarPlays;
+		std::vector<int64_t> lastfmPlays;
+		int64_t durationSeconds = 0;
+	};
+
+	std::string groupKey(const TrackMeta &meta) {
+		std::string key = meta.artist + '\x1f' + meta.title + '\x1f' + meta.album;
+		for (char &c : key) {
+			c = (char)std::tolower((unsigned char)c);	// ASCII only; leaves UTF-8 bytes alone
+		}
+		return key;
+	}
+
 	class export_task : public threaded_process_callback {
 	public:
 		export_task(const ExportOptions &options, metadb_handle_list items)
@@ -88,8 +109,8 @@ namespace {
 				compiler->compile_safe_ex(albumScript, m_albumTf);
 				compiler->compile_safe_ex(titleScript, m_titleTf);
 
-				std::vector<TrackMeta> tracks;
-				std::vector<Listen> listens;
+				std::vector<TrackGroup> groups;
+				std::unordered_map<std::string, size_t> groupIndex;
 				std::unordered_set<metadb_index_hash> seen;
 				auto client = clientByGUID(guid_foo_enhanced_playcount_index);
 				const t_size count = m_items.get_count();
@@ -110,12 +131,6 @@ namespace {
 					const file_info &info = infoRef->info();
 					const double length = info.get_length();
 
-					std::vector<int64_t> plays = collectPlays(
-						toUnix(record.foobarPlaytimes), toUnix(record.lastfmPlaytimes, kStoredScrobbleOffsetSeconds),
-						m_options.includeFoobar, m_options.includeLastfm,
-						(int64_t)std::llround(length), m_options.range);
-					if (plays.empty()) continue;
-
 					TrackMeta meta;
 					pfc::string8 text;
 					item->format_title(nullptr, text, artistScript, nullptr);
@@ -130,8 +145,29 @@ namespace {
 					meta.releaseMbid = metaFirst(info, {"musicbrainz_albumid", "musicbrainz album id"});
 					meta.artistMbids = metaAll(info, {"musicbrainz_artistid", "musicbrainz artist id"});
 
+					auto found = groupIndex.emplace(groupKey(meta), groups.size());
+					if (found.second) {
+						groups.emplace_back();
+						groups.back().meta = std::move(meta);
+					}
+					TrackGroup &group = groups[found.first->second];
+					std::vector<int64_t> foobar = toUnix(record.foobarPlaytimes);
+					std::vector<int64_t> lastfm = toUnix(record.lastfmPlaytimes, kStoredScrobbleOffsetSeconds);
+					group.foobarPlays.insert(group.foobarPlays.end(), foobar.begin(), foobar.end());
+					group.lastfmPlays.insert(group.lastfmPlays.end(), lastfm.begin(), lastfm.end());
+					group.durationSeconds = (std::max)(group.durationSeconds, (int64_t)std::llround(length));
+				}
+
+				std::vector<TrackMeta> tracks;
+				std::vector<Listen> listens;
+				for (TrackGroup &group : groups) {
+					p_abort.check();
+					std::vector<int64_t> plays = collectPlays(std::move(group.foobarPlays),
+						std::move(group.lastfmPlays), m_options.includeFoobar, m_options.includeLastfm,
+						group.durationSeconds, m_options.range);
+					if (plays.empty()) continue;
 					const size_t trackIndex = tracks.size();
-					tracks.push_back(std::move(meta));
+					tracks.push_back(std::move(group.meta));
 					for (int64_t t : plays) {
 						listens.push_back({t, trackIndex});
 					}

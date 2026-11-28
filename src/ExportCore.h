@@ -43,7 +43,8 @@ namespace exporter {
 	};
 
 	// Combines the selected play sources for one track and filters them to the range.
-	// Duplicate scrobbles (see kDuplicateScrobbleGapSeconds) are collapsed first.
+	// Identical foobar play times and duplicate scrobbles (see kDuplicateScrobbleGapSeconds)
+	// are collapsed first, so plays from several records of the same track can be passed in.
 	// When both sources are included, a foobar play that falls within
 	// [scrobble - kMergeSlackSeconds, scrobble + durationSeconds + kMergeSlackSeconds] is a duplicate of
 	// that scrobble and dropped; each scrobble absorbs at most one foobar play. Merging happens

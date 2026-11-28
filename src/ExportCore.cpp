@@ -13,6 +13,7 @@ namespace exporter {
 		if (!includeFoobar) foobarPlays.clear();
 		if (!includeLastfm) lastfmPlays.clear();
 		std::sort(foobarPlays.begin(), foobarPlays.end());
+		foobarPlays.erase(std::unique(foobarPlays.begin(), foobarPlays.end()), foobarPlays.end());
 		std::sort(lastfmPlays.begin(), lastfmPlays.end());
 
 		// Collapse the same scrobble stored at different offsets; keep the latest (current

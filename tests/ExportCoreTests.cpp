@@ -82,6 +82,12 @@ static void test_legacy_duplicate_scrobbles_collapse() {
 	CHECK((r == Times{1118}));
 }
 
+static void test_identical_foobar_plays_collapse() {
+	// the same play can appear in records of two copies of a track (combined by the caller)
+	Times r = collectPlays({100, 100, 200}, {}, true, false, 180, DateRange());
+	CHECK((r == Times{100, 200}));
+}
+
 static void test_merge_zero_length_uses_slack_only() {
 	Times r = collectPlays({1060}, {1000}, true, true, 0, DateRange());
 	CHECK((r == Times{1000}));
@@ -227,6 +233,7 @@ int main() {
 	test_merge_drops_duplicate_within_window();
 	test_merge_keeps_plays_outside_window();
 	test_merge_zero_length_uses_slack_only();
+	test_identical_foobar_plays_collapse();
 	test_legacy_duplicate_scrobbles_collapse();
 	test_merge_play_shortly_before_scrobble();
 	test_merge_scrobble_absorbs_only_one_play();

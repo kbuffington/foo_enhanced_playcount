@@ -51,7 +51,11 @@ all options into an `ExportOptions` struct before starting.
      (`ArtistTfString`, `AlbumTfString`, `TitleTfString`), compiled once per export.
    - tracknumber, length, and MusicBrainz tags if present
      (`musicbrainz_trackid`, `musicbrainz_albumid`, `musicbrainz_artistid` — may be multi-value).
-5. Gather timestamps from the selected sources, filtered to the date range.
+5. Group records by exported artist/title/album (case-insensitive) and combine their plays.
+   Several library files can map to one track (e.g. copies whose date/track tags differ, so
+   their hashes differ); scrobbles are matched by those fields, so each copy holds the same
+   scrobbles. Identical foobar play times within a group collapse to one. Then filter to the
+   date range.
 6. **Collapse duplicate scrobbles**: older component versions stored scrobble times at +0s or
    +60s (now +61s), so re-pulled records can contain the same scrobble twice up to 61s apart.
    Scrobbles of one track <= 61s apart (and closer than the track length) collapse to the latest.
