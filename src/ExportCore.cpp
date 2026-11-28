@@ -22,7 +22,7 @@ namespace exporter {
 			while (s < lastfmPlays.size() && lastfmPlays[s] + window < play) {
 				s++;
 			}
-			if (s < lastfmPlays.size() && lastfmPlays[s] <= play) {
+			if (s < lastfmPlays.size() && lastfmPlays[s] - kMergeSlackSeconds <= play) {
 				s++;	// duplicate of this scrobble; keep the scrobble, drop the foobar play
 				continue;
 			}

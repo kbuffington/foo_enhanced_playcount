@@ -48,8 +48,17 @@ static void test_merge_drops_duplicate_within_window() {
 static void test_merge_keeps_plays_outside_window() {
 	Times r = collectPlays({1241}, {1000}, true, true, 180, DateRange());
 	CHECK((r == Times{1000, 1241}));
-	r = collectPlays({999}, {1000}, true, true, 180, DateRange());
-	CHECK((r == Times{999, 1000}));
+	r = collectPlays({939}, {1000}, true, true, 180, DateRange());
+	CHECK((r == Times{939, 1000}));
+}
+
+static void test_merge_play_shortly_before_scrobble() {
+	// foobar plays can be stamped at (or just before) the track start, e.g. older/imported plays
+	Times r = collectPlays({940}, {1000}, true, true, 180, DateRange());
+	CHECK((r == Times{1000}));
+	// Real-world case: foobar play 1s after the scrobble's start time
+	r = collectPlays({1249513119}, {1249513118}, true, true, 300, DateRange());
+	CHECK((r == Times{1249513118}));
 }
 
 static void test_merge_zero_length_uses_slack_only() {
@@ -197,6 +206,7 @@ int main() {
 	test_merge_drops_duplicate_within_window();
 	test_merge_keeps_plays_outside_window();
 	test_merge_zero_length_uses_slack_only();
+	test_merge_play_shortly_before_scrobble();
 	test_merge_scrobble_absorbs_only_one_play();
 	test_merge_multiple();
 	test_merge_before_range_filter();

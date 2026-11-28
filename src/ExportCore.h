@@ -10,8 +10,8 @@
 namespace foo_enhanced_playcount {
 namespace exporter {
 
-	// Extra seconds added to the track length when deciding if a foobar play and a last.fm
-	// scrobble are the same listen.
+	// Slack, in seconds, on both sides of the track's play window when deciding if a foobar
+	// play and a last.fm scrobble are the same listen.
 	constexpr int64_t kMergeSlackSeconds = 60;
 
 	// Inclusive range. Defaults to unbounded on both ends.
@@ -39,7 +39,7 @@ namespace exporter {
 
 	// Combines the selected play sources for one track and filters them to the range.
 	// When both sources are included, a foobar play that falls within
-	// [scrobble, scrobble + durationSeconds + kMergeSlackSeconds] is treated as a duplicate of
+	// [scrobble - kMergeSlackSeconds, scrobble + durationSeconds + kMergeSlackSeconds] is a duplicate of
 	// that scrobble and dropped; each scrobble absorbs at most one foobar play. Merging happens
 	// before range filtering. Result is sorted ascending.
 	std::vector<int64_t> collectPlays(std::vector<int64_t> foobarPlays, std::vector<int64_t> lastfmPlays,

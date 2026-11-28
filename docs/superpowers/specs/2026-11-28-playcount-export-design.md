@@ -54,7 +54,9 @@ all options into an `ExportOptions` struct before starting.
 5. Gather timestamps from the selected sources, filtered to the date range.
 6. **Merge** (only when both sources are selected): a foobar play is a duplicate of a last.fm
    scrobble of the same record if
-   `scrobble_time <= foobar_time <= scrobble_time + track_length + 60s`.
+   `scrobble_time - 60s <= foobar_time <= scrobble_time + track_length + 60s`.
+   Stored scrobble times are 61s after last.fm's real start time (lastfm.cpp shifts them to
+   line up with foobar's play times); the export subtracts that offset first.
    Duplicates are dropped and the scrobble is kept (its timestamp reflects track start, which
    is what both target services expect). Each scrobble can absorb at most one foobar play.
 7. Collect all listens, sort ascending by timestamp, write the file.
