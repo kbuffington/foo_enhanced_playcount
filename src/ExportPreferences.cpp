@@ -31,6 +31,7 @@ public:
 		MSG_WM_INITDIALOG(OnInitDialog)
 		COMMAND_HANDLER_EX(IDC_EXPORT_FOOBAR, BN_CLICKED, OnSourceChange)
 		COMMAND_HANDLER_EX(IDC_EXPORT_LASTFM, BN_CLICKED, OnSourceChange)
+		COMMAND_HANDLER_EX(IDC_EXPORT_MEDIA_PLAYER, BN_CLICKED, OnFormatChange)
 		COMMAND_HANDLER_EX(IDC_EXPORT_FORMAT, CBN_SELCHANGE, OnFormatChange)
 		COMMAND_HANDLER_EX(IDC_EXPORT_BUTTON, BN_CLICKED, OnClickedExportButton)
 	END_MSG_MAP()
@@ -41,6 +42,7 @@ private:
 	void OnFormatChange(UINT uNotifyCode, int nID, CWindow wndCtl);
 	void OnClickedExportButton(UINT uNotifyCode, int nID, CWindow wndCtl);
 	void UpdateExportButton();
+	void UpdateFormatOptions();
 	bool FormatIsListenBrainz() const;
 	void ClearDates();
 	void CreateTooltip(CToolTipCtrl &tooltip, int control, LPCTSTR title, LPCTSTR body);
@@ -58,6 +60,7 @@ BOOL ExportPreferencesDialog::OnInitDialog(CWindow, LPARAM)
 	m_hooks.AddDialogWithControls(*this);
 	bindings_.Bind(config_.ExportFoobarPlays, m_hWnd, IDC_EXPORT_FOOBAR);
 	bindings_.Bind(config_.ExportLastfmPlays, m_hWnd, IDC_EXPORT_LASTFM);
+	bindings_.Bind(config_.ExportMediaPlayer, m_hWnd, IDC_EXPORT_MEDIA_PLAYER);
 	bindings_.FlowToControl();
 
 	CComboBox format(GetDlgItem(IDC_EXPORT_FORMAT));
@@ -66,6 +69,7 @@ BOOL ExportPreferencesDialog::OnInitDialog(CWindow, LPARAM)
 	format.SetCurSel(config_.ExportFormatListenBrainz ? 0 : 1);
 	ClearDates();
 	UpdateExportButton();
+	UpdateFormatOptions();
 
 	CreateTooltip(tooltips_[0], IDC_EXPORT_LASTFM,
 		L"Include last.fm scrobbles",
@@ -119,9 +123,11 @@ void ExportPreferencesDialog::reset()
 {
 	CheckDlgButton(IDC_EXPORT_FOOBAR, BST_CHECKED);
 	CheckDlgButton(IDC_EXPORT_LASTFM, BST_UNCHECKED);
+	CheckDlgButton(IDC_EXPORT_MEDIA_PLAYER, BST_UNCHECKED);
 	CComboBox(GetDlgItem(IDC_EXPORT_FORMAT)).SetCurSel(0);
 	ClearDates();
 	UpdateExportButton();
+	UpdateFormatOptions();
 	OnChanged();
 }
 
@@ -133,7 +139,14 @@ void ExportPreferencesDialog::OnSourceChange(UINT, int, CWindow)
 
 void ExportPreferencesDialog::OnFormatChange(UINT, int, CWindow)
 {
+	UpdateFormatOptions();
 	OnChanged();
+}
+
+void ExportPreferencesDialog::UpdateFormatOptions()
+{
+	// media_player only exists in the ListenBrainz JSON format
+	GetDlgItem(IDC_EXPORT_MEDIA_PLAYER).ShowWindow(FormatIsListenBrainz() ? SW_SHOW : SW_HIDE);
 }
 
 void ExportPreferencesDialog::UpdateExportButton()
@@ -161,6 +174,8 @@ void ExportPreferencesDialog::OnClickedExportButton(UINT, int, CWindow)
 	options.includeFoobar = IsDlgButtonChecked(IDC_EXPORT_FOOBAR) == BST_CHECKED;
 	options.includeLastfm = IsDlgButtonChecked(IDC_EXPORT_LASTFM) == BST_CHECKED;
 	options.listenBrainz = FormatIsListenBrainz();
+	options.includeMediaPlayer = options.listenBrainz &&
+		IsDlgButtonChecked(IDC_EXPORT_MEDIA_PLAYER) == BST_CHECKED;
 	if (!options.includeFoobar && !options.includeLastfm) return;
 
 	try {

@@ -86,7 +86,7 @@ import` payload shape:
         "recording_mbid": "...",
         "release_mbid": "...",
         "artist_mbids": ["..."],
-        "media_player": "foobar2000"
+        "media_player": "foobar2000"   // only if "Include media player" is checked
       }
     }
   }

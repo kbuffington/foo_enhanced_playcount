@@ -174,7 +174,7 @@ namespace {
 					throw pfc::exception(msg);
 				}
 				if (m_options.listenBrainz) {
-					writeListenBrainz(out, tracks, listens);
+					writeListenBrainz(out, tracks, listens, m_options.includeMediaPlayer);
 				} else {
 					writeLibreFm(out, tracks, listens);
 				}

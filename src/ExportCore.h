@@ -47,9 +47,9 @@ namespace exporter {
 
 	void sortListens(std::vector<Listen> &listens);
 
-	// JSON array of ListenBrainz listen objects.
+	// JSON array of ListenBrainz listen objects. additional_info is omitted when empty.
 	void writeListenBrainz(std::ostream &out, const std::vector<TrackMeta> &tracks,
-		const std::vector<Listen> &listens);
+		const std::vector<Listen> &listens, bool includeMediaPlayer);
 
 	// Tab-separated lines as read by GNU FM's libreimport.py:
 	// timestamp, track, artist, album, track MBID, artist MBID, album MBID

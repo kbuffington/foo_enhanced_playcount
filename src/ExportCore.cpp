@@ -42,7 +42,7 @@ namespace exporter {
 	}
 
 	void writeListenBrainz(std::ostream &out, const std::vector<TrackMeta> &tracks,
-		const std::vector<Listen> &listens)
+		const std::vector<Listen> &listens, bool includeMediaPlayer)
 	{
 		rapidjson::OStreamWrapper stream(out);
 		rapidjson::Writer<rapidjson::OStreamWrapper> w(stream);
@@ -62,6 +62,14 @@ namespace exporter {
 			w.Key("track_name"); str(t.title);
 			if (!t.album.empty()) {
 				w.Key("release_name"); str(t.album);
+			}
+			const bool hasAdditionalInfo = includeMediaPlayer || !t.tracknumber.empty() ||
+				t.durationMs > 0 || !t.recordingMbid.empty() || !t.releaseMbid.empty() ||
+				!t.artistMbids.empty();
+			if (!hasAdditionalInfo) {
+				w.EndObject();	// track_metadata
+				w.EndObject();	// listen
+				continue;
 			}
 			w.Key("additional_info");
 			w.StartObject();
@@ -83,7 +91,9 @@ namespace exporter {
 				for (const std::string &id : t.artistMbids) str(id);
 				w.EndArray();
 			}
-			w.Key("media_player"); w.String("foobar2000");
+			if (includeMediaPlayer) {
+				w.Key("media_player"); w.String("foobar2000");
+			}
 			w.EndObject();	// additional_info
 			w.EndObject();	// track_metadata
 			w.EndObject();	// listen

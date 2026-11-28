@@ -15,7 +15,7 @@ PlaycountConfig::PlaycountConfig()
 	, IncrementLastfmWithPlaycount(true)
 	, RemoveDuplicateLastfmScrobbles(true)
 	, autoPullScrobbles(true)
-	, UnusedBool1(false)
+	, ExportMediaPlayer(false)
 	, ExportLastfmPlays(false)
 	, ExportFoobarPlays(true)
 	, ExportFormatListenBrainz(true)
@@ -40,7 +40,7 @@ void PlaycountConfig::get_data_raw(stream_writer* p_stream, abort_callback& p_ab
 	p_stream->write_lendian_t(EnableLastfmPlaycounts, p_abort);
 	p_stream->write_lendian_t(IncrementLastfmWithPlaycount, p_abort);
 	p_stream->write_lendian_t(RemoveDuplicateLastfmScrobbles, p_abort);
-	p_stream->write_lendian_t(UnusedBool1, p_abort);
+	p_stream->write_lendian_t(ExportMediaPlayer, p_abort);
 	p_stream->write_lendian_t(CompareAlbumFields, p_abort);
 	p_stream->write_lendian_t(delayScrobbleRetrieval, p_abort);
 
@@ -64,7 +64,7 @@ void SetData(PlaycountConfig& cfg, stream_reader* p_stream, abort_callback& p_ab
 	p_stream->read_lendian_t(cfg.EnableLastfmPlaycounts, p_abort);
 	p_stream->read_lendian_t(cfg.IncrementLastfmWithPlaycount, p_abort);
 	p_stream->read_lendian_t(cfg.RemoveDuplicateLastfmScrobbles, p_abort);
-	p_stream->read_lendian_t(cfg.UnusedBool1, p_abort);
+	p_stream->read_lendian_t(cfg.ExportMediaPlayer, p_abort);
 	p_stream->read_lendian_t(cfg.CompareAlbumFields, p_abort);
 	p_stream->read_lendian_t(cfg.delayScrobbleRetrieval, p_abort);
 

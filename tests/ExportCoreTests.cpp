@@ -114,7 +114,7 @@ static TrackMeta fullTrack() {
 
 static void test_listenbrainz_full() {
 	std::ostringstream out;
-	writeListenBrainz(out, {fullTrack()}, {{1700000000, 0}});
+	writeListenBrainz(out, {fullTrack()}, {{1700000000, 0}}, true);
 	std::string s = out.str();
 	CHECK(s.front() == '[' && s.back() == ']');
 	CHECK(contains(s, "\"listened_at\":1700000000"));
@@ -135,19 +135,21 @@ static void test_listenbrainz_omits_missing() {
 	t.artist = "A";
 	t.title = "T";
 	std::ostringstream out;
-	writeListenBrainz(out, {t}, {{1, 0}, {2, 0}});
+	writeListenBrainz(out, {t}, {{1, 0}, {2, 0}}, false);
 	std::string s = out.str();
 	CHECK(!contains(s, "release_name"));
 	CHECK(!contains(s, "tracknumber"));
 	CHECK(!contains(s, "duration_ms"));
 	CHECK(!contains(s, "mbid"));
+	CHECK(!contains(s, "media_player"));
+	CHECK(!contains(s, "additional_info"));	// nothing to put in it
 	CHECK(contains(s, "\"listened_at\":1"));
 	CHECK(contains(s, "},{"));	// two listens
 }
 
 static void test_listenbrainz_empty() {
 	std::ostringstream out;
-	writeListenBrainz(out, {}, {});
+	writeListenBrainz(out, {}, {}, true);
 	CHECK(out.str() == "[]");
 }
 
@@ -156,8 +158,23 @@ static void test_listenbrainz_utf8() {
 	t.artist = "Bj\xC3\xB6rk";	// Björk
 	t.title = "T";
 	std::ostringstream out;
-	writeListenBrainz(out, {t}, {{1, 0}});
+	writeListenBrainz(out, {t}, {{1, 0}}, false);
 	CHECK(contains(out.str(), "Bj\xC3\xB6rk"));
+}
+
+static void test_listenbrainz_media_player_option() {
+	std::ostringstream off, on;
+	writeListenBrainz(off, {fullTrack()}, {{1, 0}}, false);
+	writeListenBrainz(on, {fullTrack()}, {{1, 0}}, true);
+	CHECK(!contains(off.str(), "media_player"));
+	CHECK(contains(off.str(), "\"additional_info\":{\"tracknumber\""));
+	CHECK(contains(on.str(), "\"media_player\":\"foobar2000\""));
+	TrackMeta bare;
+	bare.artist = "A";
+	bare.title = "T";
+	std::ostringstream bareOn;
+	writeListenBrainz(bareOn, {bare}, {{1, 0}}, true);
+	CHECK(contains(bareOn.str(), "\"additional_info\":{\"media_player\":\"foobar2000\"}"));
 }
 
 static void test_librefm() {
@@ -189,6 +206,7 @@ int main() {
 	test_listenbrainz_omits_missing();
 	test_listenbrainz_empty();
 	test_listenbrainz_utf8();
+	test_listenbrainz_media_player_option();
 	test_librefm();
 
 	std::printf("%d checks, %d failures\n", g_checks, g_failures);
