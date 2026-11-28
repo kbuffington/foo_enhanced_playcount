@@ -49,7 +49,7 @@ namespace exporter {
 
 	// JSON array of ListenBrainz listen objects.
 	void writeListenBrainz(std::ostream &out, const std::vector<TrackMeta> &tracks,
-		const std::vector<Listen> &listens, const char *clientVersion);
+		const std::vector<Listen> &listens);
 
 	// Tab-separated lines as read by GNU FM's libreimport.py:
 	// timestamp, track, artist, album, track MBID, artist MBID, album MBID

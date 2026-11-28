@@ -114,7 +114,7 @@ static TrackMeta fullTrack() {
 
 static void test_listenbrainz_full() {
 	std::ostringstream out;
-	writeListenBrainz(out, {fullTrack()}, {{1700000000, 0}}, "9.9.9");
+	writeListenBrainz(out, {fullTrack()}, {{1700000000, 0}});
 	std::string s = out.str();
 	CHECK(s.front() == '[' && s.back() == ']');
 	CHECK(contains(s, "\"listened_at\":1700000000"));
@@ -127,8 +127,7 @@ static void test_listenbrainz_full() {
 	CHECK(contains(s, "\"release_mbid\":\"rel-id\""));
 	CHECK(contains(s, "\"artist_mbids\":[\"a1\",\"a2\"]"));
 	CHECK(contains(s, "\"media_player\":\"foobar2000\""));
-	CHECK(contains(s, "\"submission_client\":\"foo_enhanced_playcount\""));
-	CHECK(contains(s, "\"submission_client_version\":\"9.9.9\""));
+	CHECK(!contains(s, "submission_client"));
 }
 
 static void test_listenbrainz_omits_missing() {
@@ -136,7 +135,7 @@ static void test_listenbrainz_omits_missing() {
 	t.artist = "A";
 	t.title = "T";
 	std::ostringstream out;
-	writeListenBrainz(out, {t}, {{1, 0}, {2, 0}}, "1");
+	writeListenBrainz(out, {t}, {{1, 0}, {2, 0}});
 	std::string s = out.str();
 	CHECK(!contains(s, "release_name"));
 	CHECK(!contains(s, "tracknumber"));
@@ -148,7 +147,7 @@ static void test_listenbrainz_omits_missing() {
 
 static void test_listenbrainz_empty() {
 	std::ostringstream out;
-	writeListenBrainz(out, {}, {}, "1");
+	writeListenBrainz(out, {}, {});
 	CHECK(out.str() == "[]");
 }
 
@@ -157,7 +156,7 @@ static void test_listenbrainz_utf8() {
 	t.artist = "Bj\xC3\xB6rk";	// Björk
 	t.title = "T";
 	std::ostringstream out;
-	writeListenBrainz(out, {t}, {{1, 0}}, "1");
+	writeListenBrainz(out, {t}, {{1, 0}});
 	CHECK(contains(out.str(), "Bj\xC3\xB6rk"));
 }
 

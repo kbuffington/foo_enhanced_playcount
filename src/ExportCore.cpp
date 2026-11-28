@@ -42,7 +42,7 @@ namespace exporter {
 	}
 
 	void writeListenBrainz(std::ostream &out, const std::vector<TrackMeta> &tracks,
-		const std::vector<Listen> &listens, const char *clientVersion)
+		const std::vector<Listen> &listens)
 	{
 		rapidjson::OStreamWrapper stream(out);
 		rapidjson::Writer<rapidjson::OStreamWrapper> w(stream);
@@ -84,8 +84,6 @@ namespace exporter {
 				w.EndArray();
 			}
 			w.Key("media_player"); w.String("foobar2000");
-			w.Key("submission_client"); w.String("foo_enhanced_playcount");
-			w.Key("submission_client_version"); w.String(clientVersion);
 			w.EndObject();	// additional_info
 			w.EndObject();	// track_metadata
 			w.EndObject();	// listen

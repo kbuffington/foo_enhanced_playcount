@@ -174,7 +174,7 @@ namespace {
 					throw pfc::exception(msg);
 				}
 				if (m_options.listenBrainz) {
-					writeListenBrainz(out, tracks, listens, COMPONENT_VERSION);
+					writeListenBrainz(out, tracks, listens);
 				} else {
 					writeLibreFm(out, tracks, listens);
 				}

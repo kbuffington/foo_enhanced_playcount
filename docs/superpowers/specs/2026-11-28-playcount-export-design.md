@@ -86,9 +86,7 @@ import` payload shape:
         "recording_mbid": "...",
         "release_mbid": "...",
         "artist_mbids": ["..."],
-        "media_player": "foobar2000",
-        "submission_client": "foo_enhanced_playcount",
-        "submission_client_version": "<COMPONENT_VERSION>"
+        "media_player": "foobar2000"
       }
     }
   }
