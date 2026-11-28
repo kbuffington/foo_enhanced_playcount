@@ -92,8 +92,8 @@ BEGIN
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,26,79,150,10
     LTEXT           "Format:",IDC_STATIC,26,100,40,8
     COMBOBOX        IDC_EXPORT_FORMAT,70,98,160,60,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
-    CONTROL         "Include media player in each listen",IDC_EXPORT_MEDIA_PLAYER,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,70,116,160,10
+    CONTROL         "Include ""foobar2000"" as media player in each exported record",IDC_EXPORT_MEDIA_PLAYER,
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,70,116,235,10
     LTEXT           "Leave a date unchecked for no limit on that end of the range.",IDC_STATIC,26,136,280,8
     LTEXT           "From:",IDC_STATIC,26,152,40,8
     CONTROL         "",IDC_EXPORT_FROM,"SysDateTimePick32",DTS_RIGHTALIGN | DTS_SHOWNONE | WS_TABSTOP,70,150,90,13
