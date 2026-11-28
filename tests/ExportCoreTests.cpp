@@ -152,7 +152,8 @@ static void test_listenbrainz_full() {
 	std::ostringstream out;
 	writeListenBrainz(out, {fullTrack()}, {{1700000000, 0}}, true);
 	std::string s = out.str();
-	CHECK(s.front() == '[' && s.back() == ']');
+	CHECK(s.front() == '{' && s.back() == '\n');
+	CHECK(s.find('\n') == s.size() - 1);	// exactly one line
 	CHECK(contains(s, "\"listened_at\":1700000000"));
 	CHECK(contains(s, "\"artist_name\":\"Artist \\\"Q\\\"\""));
 	CHECK(contains(s, "\"track_name\":\"Title\""));
@@ -180,13 +181,15 @@ static void test_listenbrainz_omits_missing() {
 	CHECK(!contains(s, "media_player"));
 	CHECK(!contains(s, "additional_info"));	// nothing to put in it
 	CHECK(contains(s, "\"listened_at\":1"));
-	CHECK(contains(s, "},{"));	// two listens
+	CHECK(contains(s, "}\n{"));	// one listen per line
+	CHECK(s.front() == '{' && s.back() == '\n');
+	CHECK(!contains(s, "["));
 }
 
 static void test_listenbrainz_empty() {
 	std::ostringstream out;
 	writeListenBrainz(out, {}, {}, true);
-	CHECK(out.str() == "[]");
+	CHECK(out.str().empty());
 }
 
 static void test_listenbrainz_utf8() {

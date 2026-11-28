@@ -66,9 +66,9 @@ namespace exporter {
 			w.String(s.c_str(), (rapidjson::SizeType)s.size());
 		};
 
-		w.StartArray();
 		for (const Listen &listen : listens) {
 			const TrackMeta &t = tracks[listen.track];
+			w.Reset(stream);	// each line is a separate JSON document
 			w.StartObject();
 			w.Key("listened_at");
 			w.Int64(listen.listenedAt);
@@ -85,6 +85,7 @@ namespace exporter {
 			if (!hasAdditionalInfo) {
 				w.EndObject();	// track_metadata
 				w.EndObject();	// listen
+				stream.Put('\n');
 				continue;
 			}
 			w.Key("additional_info");
@@ -113,8 +114,8 @@ namespace exporter {
 			w.EndObject();	// additional_info
 			w.EndObject();	// track_metadata
 			w.EndObject();	// listen
+			stream.Put('\n');
 		}
-		w.EndArray();
 		stream.Flush();
 	}
 

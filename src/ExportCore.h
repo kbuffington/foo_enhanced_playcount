@@ -54,7 +54,7 @@ namespace exporter {
 
 	void sortListens(std::vector<Listen> &listens);
 
-	// JSON array of ListenBrainz listen objects. additional_info is omitted when empty.
+	// JSON Lines: one ListenBrainz listen object per line. additional_info is omitted when empty.
 	void writeListenBrainz(std::ostream &out, const std::vector<TrackMeta> &tracks,
 		const std::vector<Listen> &listens, bool includeMediaPlayer);
 

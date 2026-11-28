@@ -17,7 +17,7 @@ The main preferences page is a fixed size, so export lives on its own child page
 |---|---|---|
 | Include foobar2000 plays | checkbox | checked |
 | Include last.fm scrobbles | checkbox | unchecked |
-| Format | dropdown: "ListenBrainz (JSON)", "Libre.fm / GNU FM (tab-separated)" | ListenBrainz |
+| Format | dropdown: "ListenBrainz (JSONL)", "Libre.fm / GNU FM (tab-separated)" | ListenBrainz |
 | From | date picker, `DTS_SHOWNONE` | blank (unchecked) |
 | To | date picker, `DTS_SHOWNONE` | blank (unchecked) |
 | Export… | push button | disabled if neither source is checked |
@@ -28,7 +28,7 @@ The main preferences page is a fixed size, so export lives on its own child page
 - Export acts on the current on-screen control values; it does not require Apply and does not
   mark the page as changed.
 - Export… opens a Save File dialog whose default extension/filter matches the selected format
-  (`.json` or `.txt`).
+  (`.jsonl` or `.txt`).
 
 ## Date semantics
 
@@ -76,9 +76,9 @@ of listens written and tracks processed.
 
 ## Output formats
 
-### ListenBrainz (`.json`)
+### ListenBrainz (`.jsonl`)
 
-A JSON array of listen objects, matching ListenBrainz's export format and the `listen_type:
+JSON Lines: one listen object per line (shown pretty-printed below; written compact), matching ListenBrainz's export format and the `listen_type:
 import` payload shape:
 
 ```json

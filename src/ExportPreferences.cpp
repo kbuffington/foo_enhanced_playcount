@@ -64,7 +64,7 @@ BOOL ExportPreferencesDialog::OnInitDialog(CWindow, LPARAM)
 	bindings_.FlowToControl();
 
 	CComboBox format(GetDlgItem(IDC_EXPORT_FORMAT));
-	format.AddString(L"ListenBrainz (JSON)");
+	format.AddString(L"ListenBrainz (JSONL)");
 	format.AddString(L"Libre.fm / GNU FM (tab-separated)");
 	format.SetCurSel(config_.ExportFormatListenBrainz ? 0 : 1);
 	ClearDates();
@@ -145,7 +145,7 @@ void ExportPreferencesDialog::OnFormatChange(UINT, int, CWindow)
 
 void ExportPreferencesDialog::UpdateFormatOptions()
 {
-	// media_player only exists in the ListenBrainz JSON format
+	// media_player only exists in the ListenBrainz JSONL format
 	GetDlgItem(IDC_EXPORT_MEDIA_PLAYER).ShowWindow(FormatIsListenBrainz() ? SW_SHOW : SW_HIDE);
 }
 
@@ -197,11 +197,11 @@ void ExportPreferencesDialog::OnClickedExportButton(UINT, int, CWindow)
 		return;
 	}
 
-	pfc::string8 path = options.listenBrainz ? "foobar2000-listens.json" : "foobar2000-scrobbles.txt";
+	pfc::string8 path = options.listenBrainz ? "foobar2000-listens.jsonl" : "foobar2000-scrobbles.txt";
 	const char *mask = options.listenBrainz
-		? "ListenBrainz JSON (*.json)|*.json|All files|*.*"
+		? "ListenBrainz JSON Lines (*.jsonl)|*.jsonl|All files|*.*"
 		: "Libre.fm / GNU FM scrobble log (*.txt)|*.txt|All files|*.*";
-	if (!uGetOpenFileName(m_hWnd, mask, 0, options.listenBrainz ? "json" : "txt",
+	if (!uGetOpenFileName(m_hWnd, mask, 0, options.listenBrainz ? "jsonl" : "txt",
 			"Export plays", nullptr, path, TRUE)) {
 		return;
 	}
