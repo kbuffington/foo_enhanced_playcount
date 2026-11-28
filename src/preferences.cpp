@@ -5,6 +5,7 @@
 #include "PlaycountConfig.h"
 #include "Bindings.h"
 #include "Query.h"
+#include "Export.h"
 #include <foobar2000/helpers/atl-misc.h>
 #include <foobar2000/SDK/coreDarkMode.h>
 
@@ -48,6 +49,10 @@ public:
 		COMMAND_HANDLER_EX(IDC_EPC_TITLE_STRING, EN_CHANGE, OnEditChange)
 		COMMAND_HANDLER_EX(IDC_AUTO_PULL_SCROBBLES, BN_CLICKED, OnEditChange)
 		COMMAND_HANDLER_EX(IDC_RESET_BUTTON, BN_CLICKED, OnClickedResetButton)
+		COMMAND_HANDLER_EX(IDC_EXPORT_FOOBAR, BN_CLICKED, OnExportSourceChange)
+		COMMAND_HANDLER_EX(IDC_EXPORT_LASTFM, BN_CLICKED, OnExportSourceChange)
+		COMMAND_HANDLER_EX(IDC_EXPORT_FORMAT, CBN_SELCHANGE, OnEditChange)
+		COMMAND_HANDLER_EX(IDC_EXPORT_BUTTON, BN_CLICKED, OnClickedExportButton)
 	END_MSG_MAP()
 
 
@@ -56,6 +61,10 @@ private:
 	BOOL OnInitDialog(CWindow, LPARAM);
 	void OnEditChange(UINT uNotifyCode, int nID, CWindow wndCtl);
 	void OnClickedResetButton(UINT uNotifyCode, int nID, CWindow wndCtl);
+	void OnExportSourceChange(UINT uNotifyCode, int nID, CWindow wndCtl);
+	void OnClickedExportButton(UINT uNotifyCode, int nID, CWindow wndCtl);
+	void UpdateExportButton();
+	bool ExportFormatIsListenBrainz() const;
 	pfc::string8 GetHistoricalScrobbleText();
 	bool HasChanged() const;
 	void OnChanged();
@@ -64,7 +73,7 @@ private:
 	preferences_page_callback::ptr const callback_;
 	PlaycountConfig& config_;
 	BindingCollection bindings_;
-	CToolTipCtrl tooltips[6];
+	CToolTipCtrl tooltips[8];
 	Query *prefQ = new Query("fake");	// used for setting underlying cache
 };
 
@@ -81,8 +90,19 @@ BOOL PlaycountPreferencesDialog::OnInitDialog(CWindow /*wndFocus*/, LPARAM /*lIn
 	bindings_.Bind(config_.AlbumTfString, m_hWnd, IDC_EPC_ALBUM_STRING);
 	bindings_.Bind(config_.TitleTfString, m_hWnd, IDC_EPC_TITLE_STRING);
 	bindings_.Bind(config_.autoPullScrobbles, m_hWnd, IDC_AUTO_PULL_SCROBBLES);
+	bindings_.Bind(config_.ExportFoobarPlays, m_hWnd, IDC_EXPORT_FOOBAR);
+	bindings_.Bind(config_.ExportLastfmPlays, m_hWnd, IDC_EXPORT_LASTFM);
 	GetDlgItem(IDC_LAST_PULL_DATE).SetWindowTextW(CA2W(GetHistoricalScrobbleText()));
 	bindings_.FlowToControl();
+
+	CComboBox format(GetDlgItem(IDC_EXPORT_FORMAT));
+	format.AddString(L"ListenBrainz (JSON)");
+	format.AddString(L"Libre.fm / GNU FM (tab-separated)");
+	format.SetCurSel(config_.ExportFormatListenBrainz ? 0 : 1);
+	// Date pickers start blank: an empty date means no limit on that end of the range
+	DateTime_SetSystemtime(GetDlgItem(IDC_EXPORT_FROM), GDT_NONE, nullptr);
+	DateTime_SetSystemtime(GetDlgItem(IDC_EXPORT_TO), GDT_NONE, nullptr);
+	UpdateExportButton();
 
 	CreateTooltip(tooltips[0], m_hWnd, IDC_ENABLE_LASTFM_PLAYCOUNTS,
 		L"Retrieve scrobbles from last.fm",
@@ -152,6 +172,21 @@ BOOL PlaycountPreferencesDialog::OnInitDialog(CWindow /*wndFocus*/, LPARAM /*lIn
 		L"\nThis option will also pull older scrobbles so that over time your entire library "
 		L"will be brought up to date with last.fm."
 	);
+	CreateTooltip(tooltips[6], m_hWnd, IDC_EXPORT_LASTFM,
+		L"Include last.fm scrobbles",
+		L"\nExports scrobbles this component has retrieved from last.fm. If foobar2000 plays "
+		L"are also included, a foobar2000 play that falls between a scrobble's time and the "
+		L"end of that track (plus 60 seconds) is treated as the same listen and only the "
+		L"scrobble is exported.\n\n"
+		L"Only tracks currently in your media library can be exported."
+	);
+	CreateTooltip(tooltips[7], m_hWnd, IDC_EXPORT_BUTTON,
+		L"Export plays",
+		L"\nWrites all plays from the selected sources to a file that can be imported into "
+		L"ListenBrainz or Libre.fm. Leave a date blank (unchecked) to export everything "
+		L"before or after the other date; leave both blank to export everything.\n\n"
+		L"Artist, album, and title are taken from the Field mappings above."
+	);
 
 	return FALSE;
 }
@@ -196,8 +231,72 @@ void PlaycountPreferencesDialog::reset()
 	uSetDlgItemText(m_hWnd, IDC_EPC_ARTIST_STRING, DefaultArtistTfString);
 	uSetDlgItemText(m_hWnd, IDC_EPC_ALBUM_STRING, DefaultAlbumTfString);
 	uSetDlgItemText(m_hWnd, IDC_EPC_TITLE_STRING, DefaultTitleTfString);
+	CheckDlgButton(IDC_EXPORT_FOOBAR, BST_CHECKED);
+	CheckDlgButton(IDC_EXPORT_LASTFM, BST_UNCHECKED);
+	CComboBox(GetDlgItem(IDC_EXPORT_FORMAT)).SetCurSel(0);
+	DateTime_SetSystemtime(GetDlgItem(IDC_EXPORT_FROM), GDT_NONE, nullptr);
+	DateTime_SetSystemtime(GetDlgItem(IDC_EXPORT_TO), GDT_NONE, nullptr);
+	UpdateExportButton();
 
 	OnChanged();
+}
+
+void PlaycountPreferencesDialog::OnExportSourceChange(UINT uNotifyCode, int nID, CWindow wndCtl)
+{
+	UpdateExportButton();
+	OnChanged();
+}
+
+void PlaycountPreferencesDialog::UpdateExportButton()
+{
+	GetDlgItem(IDC_EXPORT_BUTTON).EnableWindow(
+		IsDlgButtonChecked(IDC_EXPORT_FOOBAR) == BST_CHECKED ||
+		IsDlgButtonChecked(IDC_EXPORT_LASTFM) == BST_CHECKED);
+}
+
+bool PlaycountPreferencesDialog::ExportFormatIsListenBrainz() const
+{
+	return CComboBox(GetDlgItem(IDC_EXPORT_FORMAT)).GetCurSel() != 1;
+}
+
+void PlaycountPreferencesDialog::OnClickedExportButton(UINT uNotifyCode, int nID, CWindow wndCtl)
+{
+	ExportOptions options;
+	options.includeFoobar = IsDlgButtonChecked(IDC_EXPORT_FOOBAR) == BST_CHECKED;
+	options.includeLastfm = IsDlgButtonChecked(IDC_EXPORT_LASTFM) == BST_CHECKED;
+	options.listenBrainz = ExportFormatIsListenBrainz();
+	if (!options.includeFoobar && !options.includeLastfm) return;
+
+	try {
+		SYSTEMTIME date;
+		if (DateTime_GetSystemtime(GetDlgItem(IDC_EXPORT_FROM), &date) == GDT_VALID) {
+			options.range.from = LocalDateToUnix(date, false);
+		}
+		if (DateTime_GetSystemtime(GetDlgItem(IDC_EXPORT_TO), &date) == GDT_VALID) {
+			options.range.to = LocalDateToUnix(date, true);
+		}
+	}
+	catch (std::exception const &e) {
+		popup_message::g_complain("Could not export plays", e);
+		return;
+	}
+	if (options.range.from > options.range.to) {
+		popup_message::g_show("The From date must be on or before the To date.",
+			COMPONENT_NAME ": Export plays", popup_message::icon_error);
+		return;
+	}
+
+	pfc::string8 path = options.listenBrainz ? "foobar2000-listens.json" : "foobar2000-scrobbles.txt";
+	const char *mask = options.listenBrainz
+		? "ListenBrainz JSON (*.json)|*.json|All files|*.*"
+		: "Libre.fm / GNU FM scrobble log (*.txt)|*.txt|All files|*.*";
+	if (!uGetOpenFileName(m_hWnd, mask, 0, options.listenBrainz ? "json" : "txt",
+			"Export plays", nullptr, path, TRUE)) {
+		return;
+	}
+	options.path = path;
+
+	RunExport(options, GetAncestor(m_hWnd, GA_ROOT));
 }
 
 void PlaycountPreferencesDialog::OnClickedResetButton(UINT uNotifyCode, int nID, CWindow wndCtl)
@@ -231,6 +330,7 @@ void PlaycountPreferencesDialog::apply()
 	}
 
 	bindings_.FlowToVar();
+	config_.ExportFormatListenBrainz = ExportFormatIsListenBrainz();
 
 	// Cache size used to be an option, now pinning at 50. Will be removed shortly
 	prefQ->setCacheSize(50);
@@ -246,7 +346,7 @@ void PlaycountPreferencesDialog::apply()
 
 bool PlaycountPreferencesDialog::HasChanged() const
 {
-	return bindings_.HasChanged();
+	return bindings_.HasChanged() || ExportFormatIsListenBrainz() != config_.ExportFormatListenBrainz;
 }
 
 void PlaycountPreferencesDialog::OnChanged() { callback_->on_state_changed(); }

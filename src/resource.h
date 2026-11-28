@@ -16,6 +16,12 @@
 #define IDC_AUTO_PULL_SCROBBLES         1024
 #define IDC_LAST_PULL_DATE              1025
 #define IDC_RESET_BUTTON                1026
+#define IDC_EXPORT_FOOBAR               1027
+#define IDC_EXPORT_LASTFM               1028
+#define IDC_EXPORT_FORMAT               1029
+#define IDC_EXPORT_FROM                 1030
+#define IDC_EXPORT_TO                   1031
+#define IDC_EXPORT_BUTTON               1032
 
 // Next default values for new objects
 //
@@ -23,7 +29,7 @@
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_NEXT_RESOURCE_VALUE        104
 #define _APS_NEXT_COMMAND_VALUE         40001
-#define _APS_NEXT_CONTROL_VALUE         1027
+#define _APS_NEXT_CONTROL_VALUE         1033
 #define _APS_NEXT_SYMED_VALUE           101
 #endif
 #endif
