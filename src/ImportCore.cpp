@@ -119,33 +119,54 @@ namespace {
 		return s.size() >= suf.size() && lowerAscii(s.substr(s.size() - suf.size())) == suf;
 	}
 
-} // namespace
+	// ListenBrainz listen object: {"listened_at":..., "track_metadata":{...}}. False if it isn't one.
+	bool readListenBrainzListen(const rapidjson::Value &d, ImportedListen &listen) {
+		auto at = d.FindMember("listened_at");
+		const rapidjson::Value *md = objectMember(d, "track_metadata");
+		if (at == d.MemberEnd() || !md || !numberAsInt64(at->value, 1.0, listen.time)) return false;
+		listen.artist = stringMember(*md, "artist_name");
+		listen.title = stringMember(*md, "track_name");
+		listen.album = stringMember(*md, "release_name");
+		if (const rapidjson::Value *mapping = objectMember(*md, "mbid_mapping")) {
+			listen.recordingMbid = stringMember(*mapping, "recording_mbid");
+		}
+		if (listen.recordingMbid.empty()) {
+			if (const rapidjson::Value *info = objectMember(*md, "additional_info")) {
+				listen.recordingMbid = stringMember(*info, "recording_mbid");
+			}
+		}
+		return true;
+	}
 
-	void parseListenBrainzJsonl(const std::string &jsonl, int64_t nowUnix, ParseResult &result) {
+	// Pano Scrobbler record: {"timeMs":..., "track":..., "artist":..., "album":...}. False if it isn't one.
+	bool readPanoListen(const rapidjson::Value &d, ImportedListen &listen) {
+		auto timeMs = d.FindMember("timeMs");
+		if (timeMs == d.MemberEnd() || !numberAsInt64(timeMs->value, 1000.0, listen.time)) return false;
+		listen.title = stringMember(d, "track");
+		listen.artist = stringMember(d, "artist");
+		listen.album = stringMember(d, "album");
+		return true;
+	}
+
+	// Parses each line as a JSON object and reads it with `read`; unreadable lines are skipped.
+	template <typename Read>
+	void parseJsonLines(const std::string &jsonl, int64_t nowUnix, ParseResult &result, Read read) {
 		forEachLine(jsonl, [&](const std::string &line) {
 			rapidjson::Document d;
 			d.Parse(line.c_str(), line.size());
-			if (d.HasParseError() || !d.IsObject()) { result.skipped++; return; }
-			auto at = d.FindMember("listened_at");
-			const rapidjson::Value *md = objectMember(d, "track_metadata");
 			ImportedListen listen;
-			if (at == d.MemberEnd() || !md || !numberAsInt64(at->value, 1.0, listen.time)) {
+			if (d.HasParseError() || !d.IsObject() || !read(d, listen)) {
 				result.skipped++;
 				return;
 			}
-			listen.artist = stringMember(*md, "artist_name");
-			listen.title = stringMember(*md, "track_name");
-			listen.album = stringMember(*md, "release_name");
-			if (const rapidjson::Value *mapping = objectMember(*md, "mbid_mapping")) {
-				listen.recordingMbid = stringMember(*mapping, "recording_mbid");
-			}
-			if (listen.recordingMbid.empty()) {
-				if (const rapidjson::Value *info = objectMember(*md, "additional_info")) {
-					listen.recordingMbid = stringMember(*info, "recording_mbid");
-				}
-			}
 			addIfValid(result, std::move(listen), nowUnix);
 		});
+	}
+
+} // namespace
+
+	void parseListenBrainzJsonl(const std::string &jsonl, int64_t nowUnix, ParseResult &result) {
+		parseJsonLines(jsonl, nowUnix, result, readListenBrainzListen);
 	}
 
 	ParseResult parseListenBrainzZip(const std::string &zipBytes, int64_t nowUnix) {
@@ -182,22 +203,11 @@ namespace {
 		return result;
 	}
 
-	ParseResult parsePanoScrobbler(const std::string &jsonl, int64_t nowUnix) {
+	ParseResult parseJsonlListens(const std::string &jsonl, int64_t nowUnix) {
 		ParseResult result;
-		forEachLine(jsonl, [&](const std::string &line) {
-			rapidjson::Document d;
-			d.Parse(line.c_str(), line.size());
-			if (d.HasParseError() || !d.IsObject()) { result.skipped++; return; }
-			auto timeMs = d.FindMember("timeMs");
-			ImportedListen listen;
-			if (timeMs == d.MemberEnd() || !numberAsInt64(timeMs->value, 1000.0, listen.time)) {
-				result.skipped++;
-				return;
-			}
-			listen.title = stringMember(d, "track");
-			listen.artist = stringMember(d, "artist");
-			listen.album = stringMember(d, "album");
-			addIfValid(result, std::move(listen), nowUnix);
+		parseJsonLines(jsonl, nowUnix, result, [](const rapidjson::Value &d, ImportedListen &listen) {
+			// Detected per line, so files mixing both shapes work too
+			return d.HasMember("listened_at") ? readListenBrainzListen(d, listen) : readPanoListen(d, listen);
 		});
 		return result;
 	}

@@ -30,8 +30,10 @@ namespace importer {
 	// The JSONL line parser used for each zip entry; appends to `result`.
 	void parseListenBrainzJsonl(const std::string &jsonl, int64_t nowUnix, ParseResult &result);
 
-	// Pano Scrobbler JSONL: {"timeMs":..., "track":..., "artist":..., "album":...} per line.
-	ParseResult parsePanoScrobbler(const std::string &jsonl, int64_t nowUnix);
+	// JSONL with one listen per line, either a Pano Scrobbler record
+	// ({"timeMs":..., "track":..., "artist":..., "album":...}) or a ListenBrainz listen object
+	// ({"listened_at":..., "track_metadata":{...}}), detected per line.
+	ParseResult parseJsonlListens(const std::string &jsonl, int64_t nowUnix);
 
 	// Libre.fm CSV export: header with (case-insensitive) Time, Artist, Track and optionally Album
 	// columns, possibly after comment lines and with extra columns; RFC 4180 quoting.

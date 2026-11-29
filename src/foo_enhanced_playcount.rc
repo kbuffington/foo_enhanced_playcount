@@ -109,7 +109,7 @@ BEGIN
     GROUPBOX        "Import plays",IDC_STATIC,16,18,299,160
     LTEXT           "Import listens from a ListenBrainz export, Pano Scrobbler or Libre.fm file. Listens are matched to tracks in your media library and stored as recorded plays (%recorded_play_count% and the other %recorded_*% fields).",IDC_STATIC,26,32,280,26
     LTEXT           "Import type:",IDC_STATIC,26,68,44,8
-    COMBOBOX        IDC_IMPORT_FORMAT,72,66,160,60,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    COMBOBOX        IDC_IMPORT_FORMAT,72,66,200,60,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
     LTEXT           "File:",IDC_STATIC,26,88,44,8
     EDITTEXT        IDC_IMPORT_FILE,72,86,168,13,ES_AUTOHSCROLL
     PUSHBUTTON      "Browse...",IDC_IMPORT_BROWSE,245,85,60,14

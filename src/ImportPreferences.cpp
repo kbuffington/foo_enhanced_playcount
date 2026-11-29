@@ -56,7 +56,7 @@ BOOL ImportPreferencesDialog::OnInitDialog(CWindow, LPARAM)
 	// Order must match exporter::ExportFormat
 	CComboBox format(GetDlgItem(IDC_IMPORT_FORMAT));
 	format.AddString(L"ListenBrainz (zip)");
-	format.AddString(L"Pano Scrobbler (JSONL)");
+	format.AddString(L"JSONL (Pano Scrobbler or ListenBrainz)");
 	format.AddString(L"Libre.fm (CSV)");
 	format.SetCurSel((int)config_.ImportFormat);
 	UpdateImportButton();
@@ -102,7 +102,7 @@ void ImportPreferencesDialog::OnClickedBrowse(UINT, int, CWindow)
 	const char *mask, *ext;
 	switch (SelectedFormat()) {
 	case exporter::ExportFormat::PanoScrobbler:
-		mask = "Pano Scrobbler JSON Lines (*.jsonl)|*.jsonl|All files|*.*";
+		mask = "JSON Lines (*.jsonl)|*.jsonl|All files|*.*";
 		ext = "jsonl";
 		break;
 	case exporter::ExportFormat::LibreFm:

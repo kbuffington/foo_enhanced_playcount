@@ -64,7 +64,9 @@ ParseResult parseLibreFmCsv(std::istream &);
   `track_metadata.mbid_mapping.recording_mbid`, else `additional_info.recording_mbid`. Zip
   entries read with miniz's zip reader (re-enable the archive reading APIs in
   `miniz_config.h`, keeping writing/stdio/time disabled where possible).
-- **Pano Scrobbler JSONL**: `timeMs / 1000`, `track`, `artist`, `album`.
+- **JSONL** (dropdown: "JSONL (Pano Scrobbler or ListenBrainz)"): detected per line. Pano
+  Scrobbler records (`timeMs / 1000`, `track`, `artist`, `album`) or ListenBrainz listen objects
+  (`listened_at` + `track_metadata`, as in older JSONL exports and ListenBrainz export months).
 - **Libre.fm CSV**: header located like ListenBrainz's importer (first line containing `time`,
   `artist`, `track` columns, case-insensitive, after any number of comment lines; extra columns
   allowed); RFC 4180 quoting; `Time` in Unix seconds; `Album` optional.

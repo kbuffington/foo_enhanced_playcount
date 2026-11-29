@@ -68,7 +68,7 @@ namespace {
 				ParseResult parsed;
 				switch (m_options.format) {
 				case exporter::ExportFormat::ListenBrainzZip: parsed = parseListenBrainzZip(bytes, now); break;
-				case exporter::ExportFormat::PanoScrobbler: parsed = parsePanoScrobbler(bytes, now); break;
+				case exporter::ExportFormat::PanoScrobbler: parsed = parseJsonlListens(bytes, now); break;
 				case exporter::ExportFormat::LibreFm: parsed = parseLibreFmCsv(bytes, now); break;
 				}
 				if (!parsed.ok) {

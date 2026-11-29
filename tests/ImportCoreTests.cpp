@@ -108,7 +108,7 @@ static void test_lb_zip_rejects_non_zip() {
 static void test_pano_round_trip() {
 	std::ostringstream out;
 	exporter::writePanoScrobbler(out, kTracks, kListens, true);
-	checkRoundTrip(importer::parsePanoScrobbler(out.str(), kNow));
+	checkRoundTrip(importer::parseJsonlListens(out.str(), kNow));
 }
 
 static void test_pano_edge_cases() {
@@ -119,13 +119,46 @@ static void test_pano_edge_cases() {
 		"{\"timeMs\":1795897956000,\"artist\":\"A\"}\n"					// no track
 		"{\"timeMs\":1795897956000,\"track\":\"T\"}\n"					// no artist
 		"[1,2,3]\n";													// not an object
-	importer::ParseResult r = importer::parsePanoScrobbler(jsonl, kNow);
+	importer::ParseResult r = importer::parseJsonlListens(jsonl, kNow);
 	CHECK(r.ok);
 	CHECK(r.listens.size() == 2);
 	CHECK(r.skipped == 4);
 	if (r.listens.size() == 2) {
 		CHECK(r.listens[0].time == 1795897956);
 		CHECK(r.listens[1].time == 1795897957);
+	}
+}
+
+// ---- JSONL with ListenBrainz listen objects (accepted alongside Pano records) ----
+
+static void test_jsonl_listenbrainz_round_trip() {
+	std::ostringstream out;
+	exporter::writeListenBrainz(out, kTracks, kListens, true);	// plain JSONL, as older exports wrote
+	checkRoundTrip(importer::parseJsonlListens(out.str(), kNow));
+}
+
+static void test_jsonl_mixed_lines() {
+	const std::string jsonl =
+		// exact line from an earlier foo_enhanced_playcount JSONL export
+		"{\"listened_at\":1795897956,\"track_metadata\":{\"artist_name\":\"Khemmis\",\"track_name\":\"Benediction Tones\","
+		"\"release_name\":\"Khemmis\",\"additional_info\":{\"tracknumber\":\"08\",\"duration_ms\":323206,"
+		"\"artist_mbids\":[\"425780ef-6214-41cb-a867-4a3aafd4c6e3\"]}}}\n"
+		// Pano record
+		"{\"timeMs\":1795898000000,\"track\":\"Joga\",\"artist\":\"Bjork\"}\n"
+		// ListenBrainz export line with float time and server mapping
+		"{\"listened_at\":1795369992.0,\"track_metadata\":{\"artist_name\":\"Kylesa\",\"track_name\":\"Long Gone\","
+		"\"mbid_mapping\":{\"recording_mbid\":\"mapped-id\"}}}\n"
+		// neither shape
+		"{\"foo\":1}\n";
+	importer::ParseResult r = importer::parseJsonlListens(jsonl, kNow);
+	CHECK(r.ok);
+	CHECK(r.listens.size() == 3);
+	CHECK(r.skipped == 1);
+	if (r.listens.size() == 3) {
+		CHECK(r.listens[0].time == 1795897956 && r.listens[0].artist == "Khemmis" &&
+			r.listens[0].title == "Benediction Tones" && r.listens[0].album == "Khemmis");
+		CHECK(r.listens[1].time == 1795898000 && r.listens[1].title == "Joga");
+		CHECK(r.listens[2].time == 1795369992 && r.listens[2].recordingMbid == "mapped-id");
 	}
 }
 
@@ -211,6 +244,8 @@ int main() {
 	test_lb_zip_rejects_non_zip();
 	test_pano_round_trip();
 	test_pano_edge_cases();
+	test_jsonl_listenbrainz_round_trip();
+	test_jsonl_mixed_lines();
 	test_librefm_round_trip();
 	test_librefm_real_layouts();
 	test_librefm_quoted_newline();
