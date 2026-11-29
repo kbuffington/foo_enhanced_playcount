@@ -43,7 +43,7 @@ private:
 	void OnClickedExportButton(UINT uNotifyCode, int nID, CWindow wndCtl);
 	void UpdateExportButton();
 	void UpdateFormatOptions();
-	bool FormatIsListenBrainz() const;
+	exporter::ExportFormat SelectedFormat() const;
 	void ClearDates();
 	void CreateTooltip(CToolTipCtrl &tooltip, int control, LPCTSTR title, LPCTSTR body);
 	void OnChanged() { callback_->on_state_changed(); }
@@ -64,9 +64,11 @@ BOOL ExportPreferencesDialog::OnInitDialog(CWindow, LPARAM)
 	bindings_.FlowToControl();
 
 	CComboBox format(GetDlgItem(IDC_EXPORT_FORMAT));
-	format.AddString(L"ListenBrainz (JSONL)");
+	// Order must match exporter::ExportFormat
+	format.AddString(L"ListenBrainz (zip)");
+	format.AddString(L"Pano Scrobbler (JSONL)");
 	format.AddString(L"Libre.fm (CSV)");
-	format.SetCurSel(config_.ExportFormatListenBrainz ? 0 : 1);
+	format.SetCurSel((int)config_.ExportFormat);
 	ClearDates();
 	UpdateExportButton();
 	UpdateFormatOptions();
@@ -106,7 +108,7 @@ void ExportPreferencesDialog::CreateTooltip(CToolTipCtrl &tooltip, int control, 
 t_uint32 ExportPreferencesDialog::get_state()
 {
 	t_uint32 state = preferences_state::resettable | preferences_state::dark_mode_supported;
-	if (bindings_.HasChanged() || FormatIsListenBrainz() != config_.ExportFormatListenBrainz) {
+	if (bindings_.HasChanged() || (uint32_t)SelectedFormat() != config_.ExportFormat) {
 		state |= preferences_state::changed;
 	}
 	return state;
@@ -115,7 +117,7 @@ t_uint32 ExportPreferencesDialog::get_state()
 void ExportPreferencesDialog::apply()
 {
 	bindings_.FlowToVar();
-	config_.ExportFormatListenBrainz = FormatIsListenBrainz();
+	config_.ExportFormat = (uint32_t)SelectedFormat();
 	OnChanged();
 }
 
@@ -145,8 +147,9 @@ void ExportPreferencesDialog::OnFormatChange(UINT, int, CWindow)
 
 void ExportPreferencesDialog::UpdateFormatOptions()
 {
-	// media_player only exists in the ListenBrainz JSONL format
-	GetDlgItem(IDC_EXPORT_MEDIA_PLAYER).ShowWindow(FormatIsListenBrainz() ? SW_SHOW : SW_HIDE);
+	// Libre.fm's CSV has no media player column
+	GetDlgItem(IDC_EXPORT_MEDIA_PLAYER).ShowWindow(
+		SelectedFormat() != exporter::ExportFormat::LibreFm ? SW_SHOW : SW_HIDE);
 }
 
 void ExportPreferencesDialog::UpdateExportButton()
@@ -156,9 +159,11 @@ void ExportPreferencesDialog::UpdateExportButton()
 		IsDlgButtonChecked(IDC_EXPORT_LASTFM) == BST_CHECKED);
 }
 
-bool ExportPreferencesDialog::FormatIsListenBrainz() const
+exporter::ExportFormat ExportPreferencesDialog::SelectedFormat() const
 {
-	return CComboBox(GetDlgItem(IDC_EXPORT_FORMAT)).GetCurSel() != 1;
+	const int sel = CComboBox(GetDlgItem(IDC_EXPORT_FORMAT)).GetCurSel();
+	if (sel < 0 || sel >= (int)exporter::kExportFormatCount) return exporter::ExportFormat::ListenBrainzZip;
+	return (exporter::ExportFormat)sel;
 }
 
 void ExportPreferencesDialog::ClearDates()
@@ -173,8 +178,8 @@ void ExportPreferencesDialog::OnClickedExportButton(UINT, int, CWindow)
 	ExportOptions options;
 	options.includeFoobar = IsDlgButtonChecked(IDC_EXPORT_FOOBAR) == BST_CHECKED;
 	options.includeLastfm = IsDlgButtonChecked(IDC_EXPORT_LASTFM) == BST_CHECKED;
-	options.listenBrainz = FormatIsListenBrainz();
-	options.includeMediaPlayer = options.listenBrainz &&
+	options.format = SelectedFormat();
+	options.includeMediaPlayer = options.format != exporter::ExportFormat::LibreFm &&
 		IsDlgButtonChecked(IDC_EXPORT_MEDIA_PLAYER) == BST_CHECKED;
 	if (!options.includeFoobar && !options.includeLastfm) return;
 
@@ -197,12 +202,26 @@ void ExportPreferencesDialog::OnClickedExportButton(UINT, int, CWindow)
 		return;
 	}
 
-	pfc::string8 path = options.listenBrainz ? "foobar2000-listens.jsonl" : "foobar2000-scrobbles.csv";
-	const char *mask = options.listenBrainz
-		? "ListenBrainz JSON Lines (*.jsonl)|*.jsonl|All files|*.*"
-		: "Libre.fm CSV (*.csv)|*.csv|All files|*.*";
-	if (!uGetOpenFileName(m_hWnd, mask, 0, options.listenBrainz ? "jsonl" : "csv",
-			"Export plays", nullptr, path, TRUE)) {
+	pfc::string8 path;
+	const char *mask, *ext;
+	switch (options.format) {
+	case exporter::ExportFormat::PanoScrobbler:
+		path = "foobar2000-panoscrobbler.jsonl";
+		mask = "Pano Scrobbler JSON Lines (*.jsonl)|*.jsonl|All files|*.*";
+		ext = "jsonl";
+		break;
+	case exporter::ExportFormat::LibreFm:
+		path = "foobar2000-librefm.csv";
+		mask = "Libre.fm CSV (*.csv)|*.csv|All files|*.*";
+		ext = "csv";
+		break;
+	default:
+		path = "foobar2000-listenbrainz.zip";
+		mask = "ListenBrainz export archive (*.zip)|*.zip|All files|*.*";
+		ext = "zip";
+		break;
+	}
+	if (!uGetOpenFileName(m_hWnd, mask, 0, ext, "Export plays", nullptr, path, TRUE)) {
 		return;
 	}
 	options.path = path;

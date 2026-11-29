@@ -10,6 +10,14 @@
 namespace foo_enhanced_playcount {
 namespace exporter {
 
+	// Values are persisted in the config and match the format dropdown's order.
+	enum class ExportFormat : uint32_t {
+		ListenBrainzZip = 0,	// ListenBrainz export archive (listens/YYYY/M.jsonl)
+		PanoScrobbler = 1,		// Pano Scrobbler JSONL, accepted by ListenBrainz's Pano Scrobbler importer
+		LibreFm = 2,			// Libre.fm CSV export layout
+	};
+	constexpr uint32_t kExportFormatCount = 3;
+
 	// Slack, in seconds, on both sides of the track's play window when deciding if a foobar
 	// play and a last.fm scrobble are the same listen.
 	constexpr int64_t kMergeSlackSeconds = 60;
@@ -67,6 +75,23 @@ namespace exporter {
 	// JSON Lines: one ListenBrainz listen object per line. additional_info is omitted when empty.
 	void writeListenBrainz(std::ostream &out, const std::vector<TrackMeta> &tracks,
 		const std::vector<Listen> &listens, bool includeMediaPlayer);
+
+	// Zip archive laid out like ListenBrainz's own export: one listens/<year>/<month>.jsonl
+	// entry per UTC month (month not zero-padded), each written by writeListenBrainz. Entries
+	// are stored uncompressed. nowUnix sets the entries' modification time.
+	void writeListenBrainzZip(std::ostream &out, const std::vector<TrackMeta> &tracks,
+		const std::vector<Listen> &listens, bool includeMediaPlayer, int64_t nowUnix);
+
+	// Pano Scrobbler JSONL, one flat object per line: timeMs, track, artist, and album,
+	// durationMs, mediaPlayerName when present. Read by ListenBrainz's Pano Scrobbler importer.
+	void writePanoScrobbler(std::ostream &out, const std::vector<TrackMeta> &tracks,
+		const std::vector<Listen> &listens, bool includeMediaPlayer);
+
+	// UTC calendar year and month (1-12) of a Unix time.
+	void utcYearMonth(int64_t unixTime, int &year, int &month);
+
+	// Standard CRC-32 (as used by zip).
+	uint32_t crc32(const void *data, size_t size);
 
 	// CSV in the layout of Libre.fm's own data export, which ListenBrainz can import:
 	// header "Artist,Track,Album,Time", Time in Unix seconds. Write it as UTF-8 without a BOM

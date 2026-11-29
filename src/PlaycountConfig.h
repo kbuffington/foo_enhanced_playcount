@@ -23,11 +23,11 @@ namespace foo_enhanced_playcount {
 		bool RemoveDuplicateLastfmScrobbles;
 		bool autoPullScrobbles;
 		// Export settings. These reuse previously unused persisted slots whose stored defaults
-		// (false/false/true/true) match the desired defaults, so no config version bump is needed.
-		bool ExportMediaPlayer;		// ListenBrainz only: add media_player to each listen
+		// (false/false/true) match the desired defaults, so no config version bump is needed.
+		bool ExportMediaPlayer;		// ListenBrainz zip / Pano Scrobbler only
 		bool ExportLastfmPlays;
 		bool ExportFoobarPlays;
-		bool ExportFormatListenBrainz;	// false = Libre.fm CSV
+		bool UnusedBool4;
 		bool CompareAlbumFields;
 		bool delayScrobbleRetrieval;
 
@@ -40,6 +40,9 @@ namespace foo_enhanced_playcount {
 		unsigned int CacheSize;
 		t_filetimestamp latestScrobbleChecked;
 		t_filetimestamp earliestScrobbleChecked;
+		// exporter::ExportFormat. Appended after all versioned fields: older component versions
+		// stop reading before it, and configs saved by them simply lack it (default applies).
+		uint32_t ExportFormat;
 
 	private:
 		virtual void get_data_raw(stream_writer* p_stream, abort_callback& p_abort) override;

@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "PlaycountConfig.h"
+#include "ExportCore.h"
 
 namespace foo_enhanced_playcount
 {
@@ -18,7 +19,7 @@ PlaycountConfig::PlaycountConfig()
 	, ExportMediaPlayer(false)
 	, ExportLastfmPlays(false)
 	, ExportFoobarPlays(true)
-	, ExportFormatListenBrainz(true)
+	, UnusedBool4(true)
 	, CompareAlbumFields(true)
 	, delayScrobbleRetrieval(true)
 	, LastfmUsername(DefaultLastfmUsername)
@@ -29,6 +30,7 @@ PlaycountConfig::PlaycountConfig()
 	, CacheSize(0)
 	, latestScrobbleChecked(0)
 	, earliestScrobbleChecked(0)
+	, ExportFormat(0)
 {
 }
 
@@ -55,7 +57,8 @@ void PlaycountConfig::get_data_raw(stream_writer* p_stream, abort_callback& p_ab
 	p_stream->write_lendian_t(autoPullScrobbles, p_abort);
 	p_stream->write_lendian_t(ExportLastfmPlays, p_abort);
 	p_stream->write_lendian_t(ExportFoobarPlays, p_abort);
-	p_stream->write_lendian_t(ExportFormatListenBrainz, p_abort);
+	p_stream->write_lendian_t(UnusedBool4, p_abort);
+	p_stream->write_lendian_t(ExportFormat, p_abort);
 }
 
 // Reads data from config file and sets in cfg_var object
@@ -91,7 +94,7 @@ void SetData(PlaycountConfig& cfg, stream_reader* p_stream, abort_callback& p_ab
 		cfg.autoPullScrobbles = true;
 		cfg.ExportLastfmPlays = false;
 		cfg.ExportFoobarPlays = true;
-		cfg.ExportFormatListenBrainz = true;
+		cfg.UnusedBool4 = true;
 	} else {
 		//cfg.latestScrobbleChecked = 1563892995;
 		p_stream->read_lendian_t(cfg.latestScrobbleChecked, p_abort);
@@ -99,7 +102,19 @@ void SetData(PlaycountConfig& cfg, stream_reader* p_stream, abort_callback& p_ab
 		p_stream->read_lendian_t(cfg.autoPullScrobbles, p_abort);
 		p_stream->read_lendian_t(cfg.ExportLastfmPlays, p_abort);
 		p_stream->read_lendian_t(cfg.ExportFoobarPlays, p_abort);
-		p_stream->read_lendian_t(cfg.ExportFormatListenBrainz, p_abort);
+		p_stream->read_lendian_t(cfg.UnusedBool4, p_abort);
+		try {
+			p_stream->read_lendian_t(cfg.ExportFormat, p_abort);
+		}
+		catch (exception_aborted const &) {
+			throw;
+		}
+		catch (std::exception const &) {
+			cfg.ExportFormat = 0;	// saved by a version without this field
+		}
+		if (cfg.ExportFormat >= exporter::kExportFormatCount) {
+			cfg.ExportFormat = 0;
+		}
 	}
 	if (cfg.earliestScrobbleChecked == 0) {
 		cfg.earliestScrobbleChecked = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now()); // set to current time

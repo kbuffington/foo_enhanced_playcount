@@ -239,6 +239,84 @@ static void test_listenbrainz_media_player_option() {
 	CHECK(contains(bareOn.str(), "\"additional_info\":{\"media_player\":\"foobar2000\"}"));
 }
 
+static void test_pano_scrobbler() {
+	std::ostringstream out;
+	TrackMeta bare;
+	bare.artist = "A";
+	bare.title = "T";
+	writePanoScrobbler(out, {fullTrack(), bare}, {{1700000000, 0}, {1700000500, 1}}, false);
+	CHECK(out.str() ==
+		"{\"timeMs\":1700000000000,\"track\":\"Title\",\"artist\":\"Artist \\\"Q\\\"\",\"album\":\"Album\",\"durationMs\":245000}\n"
+		"{\"timeMs\":1700000500000,\"track\":\"T\",\"artist\":\"A\"}\n");
+	std::ostringstream withPlayer;
+	writePanoScrobbler(withPlayer, {bare}, {{1, 0}}, true);
+	CHECK(withPlayer.str() == "{\"timeMs\":1000,\"track\":\"T\",\"artist\":\"A\",\"mediaPlayerName\":\"foobar2000\"}\n");
+}
+
+static void test_utc_year_month() {
+	int y = 0, m = 0;
+	utcYearMonth(0, y, m);
+	CHECK(y == 1970 && m == 1);
+	utcYearMonth(1249513118, y, m);			// 2009-08-05
+	CHECK(y == 2009 && m == 8);
+	utcYearMonth(951782400, y, m);			// 2000-02-29 00:00:00
+	CHECK(y == 2000 && m == 2);
+	utcYearMonth(1709251199, y, m);			// 2024-02-29 23:59:59
+	CHECK(y == 2024 && m == 2);
+	utcYearMonth(1709251200, y, m);			// 2024-03-01 00:00:00
+	CHECK(y == 2024 && m == 3);
+	utcYearMonth(1798761599, y, m);			// 2026-12-31 23:59:59
+	CHECK(y == 2026 && m == 12);
+}
+
+static void test_crc32() {
+	CHECK(crc32("123456789", 9) == 0xCBF43926u);	// standard check value
+	CHECK(crc32("", 0) == 0);
+}
+
+static uint32_t rd32(const std::string &s, size_t at) {
+	return (uint32_t)(unsigned char)s[at] | ((uint32_t)(unsigned char)s[at + 1] << 8) |
+		((uint32_t)(unsigned char)s[at + 2] << 16) | ((uint32_t)(unsigned char)s[at + 3] << 24);
+}
+
+static uint16_t rd16(const std::string &s, size_t at) {
+	return (uint16_t)((unsigned char)s[at] | ((unsigned char)s[at + 1] << 8));
+}
+
+static void test_listenbrainz_zip() {
+	TrackMeta bare;
+	bare.artist = "A";
+	bare.title = "T";
+	// 2009-08 (two listens), 2009-09, 2024-02
+	std::vector<Listen> listens = {{1249513118, 0}, {1249600000, 0}, {1252000000, 0}, {1709164800, 0}};
+	std::ostringstream out;
+	writeListenBrainzZip(out, {bare}, listens, false, 1795900000);
+	const std::string z = out.str();
+
+	// end of central directory: 3 entries, one per month
+	const size_t eocd = z.size() - 22;
+	CHECK(rd32(z, eocd) == 0x06054b50u);
+	CHECK(rd16(z, eocd + 8) == 3 && rd16(z, eocd + 10) == 3);
+	const uint32_t cdSize = rd32(z, eocd + 12), cdOffset = rd32(z, eocd + 16);
+	CHECK(cdOffset + cdSize == eocd);
+
+	// first local entry: listens/2009/8.jsonl, stored, CRC and sizes match its two lines
+	CHECK(rd32(z, 0) == 0x04034b50u);
+	CHECK(rd16(z, 8) == 0);	// stored
+	const uint16_t nameLen = rd16(z, 26);
+	CHECK(z.substr(30, nameLen) == "listens/2009/8.jsonl");
+	std::ostringstream expected;
+	writeListenBrainz(expected, {bare}, {listens[0], listens[1]}, false);
+	const std::string data = expected.str();
+	CHECK(rd32(z, 18) == data.size() && rd32(z, 22) == data.size());
+	CHECK(rd32(z, 14) == crc32(data.data(), data.size()));
+	CHECK(z.substr(30 + nameLen, data.size()) == data);
+
+	CHECK(contains(z, "listens/2009/9.jsonl"));
+	CHECK(contains(z, "listens/2024/2.jsonl"));
+	CHECK(!contains(z, "listens/2009/08.jsonl"));
+}
+
 static void test_librefm_csv() {
 	// Matches Libre.fm's own export (Artist,Track,Album,Time), which ListenBrainz imports
 	TrackMeta t = fullTrack();			// artist contains quotes
@@ -287,6 +365,10 @@ int main() {
 	test_listenbrainz_empty();
 	test_listenbrainz_utf8();
 	test_listenbrainz_media_player_option();
+	test_pano_scrobbler();
+	test_utc_year_month();
+	test_crc32();
+	test_listenbrainz_zip();
 	test_librefm_csv();
 	test_librefm_csv_header_only_when_listens();
 

@@ -122,6 +122,7 @@ namespace {
 				std::unordered_set<metadb_index_hash> seen;
 				auto client = clientByGUID(guid_foo_enhanced_playcount_index);
 				const int64_t now = (int64_t)pfc::fileTimeWtoU(filetimestamp_from_system_timer());
+				m_now = now;
 				const t_size count = m_items.get_count();
 
 				for (t_size i = 0; i < count; i++) {
@@ -238,10 +239,23 @@ namespace {
 					msg << "Unable to open file for writing:\n" << m_options.path;
 					throw pfc::exception(msg);
 				}
-				if (m_options.listenBrainz) {
-					writeListenBrainz(out, tracks, listens, m_options.includeMediaPlayer);
-				} else {
-					writeLibreFm(out, tracks, listens);
+				try {
+					switch (m_options.format) {
+					case ExportFormat::ListenBrainzZip:
+						writeListenBrainzZip(out, tracks, listens, m_options.includeMediaPlayer, m_now);
+						break;
+					case ExportFormat::PanoScrobbler:
+						writePanoScrobbler(out, tracks, listens, m_options.includeMediaPlayer);
+						break;
+					case ExportFormat::LibreFm:
+						writeLibreFm(out, tracks, listens);
+						break;
+					}
+				}
+				catch (...) {
+					out.close();
+					DeleteFileW(widePath.get_ptr());
+					throw;
 				}
 				out.flush();
 				if (out) return;
@@ -259,6 +273,7 @@ namespace {
 		size_t m_trackCount = 0;
 		size_t m_listenCount = 0;
 		size_t m_skippedCount = 0;
+		int64_t m_now = 0;
 	};
 
 } // namespace

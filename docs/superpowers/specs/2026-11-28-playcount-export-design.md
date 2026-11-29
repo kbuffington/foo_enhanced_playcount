@@ -17,7 +17,7 @@ The main preferences page is a fixed size, so export lives on its own child page
 |---|---|---|
 | Include foobar2000 plays | checkbox | checked |
 | Include last.fm scrobbles | checkbox | unchecked |
-| Format | dropdown: "ListenBrainz (JSONL)", "Libre.fm (CSV)" | ListenBrainz |
+| Format | dropdown: "ListenBrainz (zip)", "Pano Scrobbler (JSONL)", "Libre.fm (CSV)" | ListenBrainz |
 | From | date picker, `DTS_SHOWNONE` | blank (unchecked) |
 | To | date picker, `DTS_SHOWNONE` | blank (unchecked) |
 | Export… | push button | disabled if neither source is checked |
@@ -28,7 +28,7 @@ The main preferences page is a fixed size, so export lives on its own child page
 - Export acts on the current on-screen control values; it does not require Apply and does not
   mark the page as changed.
 - Export… opens a Save File dialog whose default extension/filter matches the selected format
-  (`.jsonl` or `.csv`).
+  (`.zip`, `.jsonl` or `.csv`).
 
 ## Date semantics
 
@@ -79,7 +79,13 @@ of listens written and tracks processed.
 
 ## Output formats
 
-### ListenBrainz (`.jsonl`)
+### ListenBrainz (`.zip`)
+
+ListenBrainz's "ListenBrainz" importer (`background/listens_importer/listenbrainz.py`, a
+`ZipBaseListensImporter`) only accepts a zip and reads every `*.jsonl` entry in it. The export
+mirrors ListenBrainz's own archive: one `listens/<year>/<month>.jsonl` entry per UTC month (month
+not zero-padded, e.g. `listens/2009/8.jsonl`), entries stored uncompressed (no zip writer in the
+SDK). Each entry's lines are:
 
 JSON Lines: one listen object per line (shown pretty-printed below; written compact), matching ListenBrainz's export format and the `listen_type:
 import` payload shape:
@@ -126,6 +132,18 @@ The Horrors,New Ice Age,Primary Colours,1690347960
 - UTF-8, **no BOM**: the importer opens the file as `utf-8` and a BOM would break header
   detection.
 
+### Pano Scrobbler (`.jsonl`)
+
+A bare JSONL file is accepted by ListenBrainz's Pano Scrobbler importer
+(`background/listens_importer/panoscrobbler.py`). One flat object per line:
+
+```json
+{"timeMs":1795897956000,"track":"...","artist":"...","album":"...","durationMs":323206,"mediaPlayerName":"foobar2000"}
+```
+
+`timeMs` and `track` are required; `album`, `durationMs`, and `mediaPlayerName` (media player
+option) are omitted when absent/off. The importer has no MBID or track number fields.
+
 ## Error handling
 
 - File open/write failure → error popup with the path; partial file removed.
@@ -136,7 +154,8 @@ The Horrors,New Ice Age,Primary Colours,1690347960
 
 - Date ranges: both blank, From only, To only, both set, From > To (error).
 - Sources: foobar only, last.fm only, both (verify merged duplicates are removed).
-- Validate JSON parses with `elbisaur import --preview`.
+- Import the zip via ListenBrainz → Import listens → ListenBrainz, and the JSONL via
+  → Pano Scrobbler.
 - Validate the CSV imports via ListenBrainz Settings → Import listens → Libre.fm.
 - Verify a library with duplicate-hash items exports each play once.
 - Cancel mid-export leaves no file.

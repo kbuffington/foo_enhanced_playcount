@@ -1,5 +1,9 @@
 #include "ExportCore.h"
 #include <algorithm>
+#include <map>
+#include <sstream>
+#include <stdexcept>
+#include <utility>
 #include "rapidjson/ostreamwrapper.h"
 #include "rapidjson/writer.h"
 
@@ -129,6 +133,164 @@ namespace exporter {
 			stream.Put('\n');
 		}
 		stream.Flush();
+	}
+
+	void writePanoScrobbler(std::ostream &out, const std::vector<TrackMeta> &tracks,
+		const std::vector<Listen> &listens, bool includeMediaPlayer)
+	{
+		rapidjson::OStreamWrapper stream(out);
+		rapidjson::Writer<rapidjson::OStreamWrapper> w(stream);
+		auto str = [&w](const std::string &s) {
+			w.String(s.c_str(), (rapidjson::SizeType)s.size());
+		};
+		for (const Listen &listen : listens) {
+			const TrackMeta &t = tracks[listen.track];
+			w.Reset(stream);
+			w.StartObject();
+			w.Key("timeMs"); w.Int64(listen.listenedAt * 1000);
+			w.Key("track"); str(t.title);
+			w.Key("artist"); str(t.artist);
+			if (!t.album.empty()) {
+				w.Key("album"); str(t.album);
+			}
+			if (t.durationMs > 0) {
+				w.Key("durationMs"); w.Int64(t.durationMs);
+			}
+			if (includeMediaPlayer) {
+				w.Key("mediaPlayerName"); w.String("foobar2000");
+			}
+			w.EndObject();
+			stream.Put('\n');
+		}
+		stream.Flush();
+	}
+
+	// Days since 1970-01-01 to a civil date (Howard Hinnant's algorithm).
+	static void civilFromUnix(int64_t unixTime, int &year, int &month, int &day) {
+		int64_t days = unixTime / 86400;
+		if (unixTime % 86400 < 0) days--;
+		days += 719468;
+		const int64_t era = (days >= 0 ? days : days - 146096) / 146097;
+		const unsigned doe = (unsigned)(days - era * 146097);
+		const unsigned yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+		const unsigned doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+		const unsigned mp = (5 * doy + 2) / 153;
+		day = (int)(doy - (153 * mp + 2) / 5 + 1);
+		month = (int)(mp < 10 ? mp + 3 : mp - 9);
+		year = (int)((int64_t)yoe + era * 400 + (month <= 2 ? 1 : 0));
+	}
+
+	void utcYearMonth(int64_t unixTime, int &year, int &month) {
+		int day;
+		civilFromUnix(unixTime, year, month, day);
+	}
+
+	uint32_t crc32(const void *data, size_t size) {
+		static const auto table = [] {
+			std::vector<uint32_t> t(256);
+			for (uint32_t i = 0; i < 256; i++) {
+				uint32_t c = i;
+				for (int k = 0; k < 8; k++) c = (c & 1) ? 0xEDB88320u ^ (c >> 1) : c >> 1;
+				t[i] = c;
+			}
+			return t;
+		}();
+		uint32_t crc = 0xFFFFFFFFu;
+		const unsigned char *p = static_cast<const unsigned char *>(data);
+		for (size_t i = 0; i < size; i++) crc = table[(crc ^ p[i]) & 0xFF] ^ (crc >> 8);
+		return crc ^ 0xFFFFFFFFu;
+	}
+
+	static void put16(std::string &s, uint32_t v) {
+		s += (char)(v & 0xFF);
+		s += (char)((v >> 8) & 0xFF);
+	}
+
+	static void put32(std::string &s, uint32_t v) {
+		put16(s, v & 0xFFFF);
+		put16(s, v >> 16);
+	}
+
+	void writeListenBrainzZip(std::ostream &out, const std::vector<TrackMeta> &tracks,
+		const std::vector<Listen> &listens, bool includeMediaPlayer, int64_t nowUnix)
+	{
+		std::map<std::pair<int, int>, std::vector<Listen>> months;
+		for (const Listen &listen : listens) {
+			int year, month;
+			utcYearMonth(listen.listenedAt, year, month);
+			months[{year, month}].push_back(listen);
+		}
+		if (months.size() > 0xFFFF) throw std::runtime_error("Too many months for a zip archive");
+
+		int y, mo, d;
+		civilFromUnix(nowUnix, y, mo, d);
+		const int64_t secs = ((nowUnix % 86400) + 86400) % 86400;
+		const uint32_t dosTime = (uint32_t)((secs / 3600) << 11 | ((secs / 60) % 60) << 5 | (secs % 60) / 2);
+		const uint32_t dosDate = (uint32_t)(((y < 1980 ? 0 : y - 1980) << 9) | (mo << 5) | d);
+
+		std::string central;
+		uint64_t offset = 0;
+		for (const auto &entry : months) {
+			std::ostringstream lines;
+			writeListenBrainz(lines, tracks, entry.second, includeMediaPlayer);
+			const std::string data = lines.str();
+			const std::string name = "listens/" + std::to_string(entry.first.first) + "/" +
+				std::to_string(entry.first.second) + ".jsonl";
+			if (data.size() > 0xFFFFFFFFu || offset > 0xFFFFFFFFu) {
+				throw std::runtime_error("Export is too large for a zip archive");
+			}
+			const uint32_t crc = crc32(data.data(), data.size());
+
+			std::string header;
+			put32(header, 0x04034b50u);		// local file header
+			put16(header, 10);				// version needed: 1.0 (stored)
+			put16(header, 0);				// flags
+			put16(header, 0);				// method: stored
+			put16(header, dosTime);
+			put16(header, dosDate);
+			put32(header, crc);
+			put32(header, (uint32_t)data.size());
+			put32(header, (uint32_t)data.size());
+			put16(header, (uint32_t)name.size());
+			put16(header, 0);				// extra length
+			header += name;
+			out.write(header.data(), header.size());
+			out.write(data.data(), data.size());
+
+			put32(central, 0x02014b50u);	// central directory header
+			put16(central, 20);				// version made by
+			put16(central, 10);				// version needed
+			put16(central, 0);
+			put16(central, 0);
+			put16(central, dosTime);
+			put16(central, dosDate);
+			put32(central, crc);
+			put32(central, (uint32_t)data.size());
+			put32(central, (uint32_t)data.size());
+			put16(central, (uint32_t)name.size());
+			put16(central, 0);				// extra length
+			put16(central, 0);				// comment length
+			put16(central, 0);				// disk number
+			put16(central, 0);				// internal attributes
+			put32(central, 0);				// external attributes
+			put32(central, (uint32_t)offset);
+			central += name;
+
+			offset += header.size() + data.size();
+		}
+		if (offset + central.size() > 0xFFFFFFFFu) throw std::runtime_error("Export is too large for a zip archive");
+
+		std::string end;
+		put32(end, 0x06054b50u);			// end of central directory
+		put16(end, 0);
+		put16(end, 0);
+		put16(end, (uint32_t)months.size());
+		put16(end, (uint32_t)months.size());
+		put32(end, (uint32_t)central.size());
+		put32(end, (uint32_t)offset);
+		put16(end, 0);						// comment length
+		out.write(central.data(), central.size());
+		out.write(end.data(), end.size());
 	}
 
 	// RFC 4180 field: line breaks become spaces; quoted if it contains a comma or quote.
