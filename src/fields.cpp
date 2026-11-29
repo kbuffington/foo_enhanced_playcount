@@ -4,6 +4,7 @@
 #include <sstream>
 #include "PlayedTimes.h"
 #include "artistTimes.h"
+#include "RecordedPlays.h"
 
 using namespace foo_enhanced_playcount;
 
@@ -31,6 +32,12 @@ namespace enhanced_playcount_fields {
 
 		ARTIST_LAST_PLAYED,
 
+		RECORDED_PLAY_COUNT,
+		RECORDED_PLAYED_TIMES,
+		RECORDED_PLAYED_TIMES_JS,
+		RECORDED_FIRST_PLAYED,
+		RECORDED_LAST_PLAYED,
+
 		MAX_NUM_FIELDS	// always last entry in this enum
 	};
 
@@ -46,6 +53,38 @@ namespace enhanced_playcount_fields {
 		}
 
 		return playTimes;
+	}
+
+	// %recorded_*% fields. Recorded plays share the main index's hash (same pin key).
+	static bool recorded_field(t_uint32 index, metadb_index_hash hash, titleformat_text_out *out) {
+		const std::vector<int64_t> recorded = getRecordedPlays(hash);
+		if (index == RECORDED_PLAY_COUNT) {
+			out->write_int(titleformat_inputtypes::meta, (t_int64)recorded.size());
+			return !recorded.empty();
+		}
+		if (recorded.empty()) {
+			out->write(titleformat_inputtypes::meta,
+				(index == RECORDED_PLAYED_TIMES || index == RECORDED_PLAYED_TIMES_JS) ? "[]" : "N/A");
+			return false;
+		}
+		switch (index) {
+		case RECORDED_PLAYED_TIMES:
+		case RECORDED_PLAYED_TIMES_JS: {
+			std::vector<t_filetimestamp> times;
+			times.reserve(recorded.size());
+			for (int64_t t : recorded) times.push_back(pfc::fileTimeUtoW((uint64_t)t));
+			out->write(titleformat_inputtypes::meta, getPlayTimesStr(times, index == RECORDED_PLAYED_TIMES,
+				index == RECORDED_PLAYED_TIMES_JS).c_str());
+			break;
+		}
+		case RECORDED_FIRST_PLAYED:
+			out->write(titleformat_inputtypes::meta, foobar2000_io::format_filetimestamp(pfc::fileTimeUtoW((uint64_t)recorded.front())));
+			break;
+		case RECORDED_LAST_PLAYED:
+			out->write(titleformat_inputtypes::meta, foobar2000_io::format_filetimestamp(pfc::fileTimeUtoW((uint64_t)recorded.back())));
+			break;
+		}
+		return true;
 	}
 
 	static t_filetimestamp artisttime_get(metadb_index_hash hash) {
@@ -122,6 +161,21 @@ namespace enhanced_playcount_fields {
 			case ARTIST_LAST_PLAYED:
 				out = "artist_last_played";
 				break;
+			case RECORDED_PLAY_COUNT:
+				out = "recorded_play_count";
+				break;
+			case RECORDED_PLAYED_TIMES:
+				out = "recorded_played_times";
+				break;
+			case RECORDED_PLAYED_TIMES_JS:
+				out = "recorded_played_times_js";
+				break;
+			case RECORDED_FIRST_PLAYED:
+				out = "recorded_first_played";
+				break;
+			case RECORDED_LAST_PLAYED:
+				out = "recorded_last_played";
+				break;
 			}
 		}
 		bool process_field(t_uint32 index, metadb_handle* handle, titleformat_text_out* out) {
@@ -139,6 +193,12 @@ namespace enhanced_playcount_fields {
 			pfc::string_formatter p_out;
 
 			switch (index) {
+			case RECORDED_PLAY_COUNT:
+			case RECORDED_PLAYED_TIMES:
+			case RECORDED_PLAYED_TIMES_JS:
+			case RECORDED_FIRST_PLAYED:
+			case RECORDED_LAST_PLAYED:
+				return recorded_field(index, hash, out);
 			case PLAYED_TIMES:
 			case PLAYED_TIMES_JS:
 			case PLAYED_TIMES_RAW:

@@ -49,6 +49,12 @@
     <ClCompile Include="miniz_impl.c">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="ImportCore.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="RecordedPlays.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="fields.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -97,6 +103,12 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="miniz_config.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="ImportCore.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="RecordedPlays.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="artistTimes.h">

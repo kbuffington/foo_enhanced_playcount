@@ -75,15 +75,20 @@ namespace foo_enhanced_playcount
 		static metadb_index_client_impl *g_clientIndex = new service_impl_single_t<metadb_index_client_impl>(strPinTo, true);
 		static metadb_index_client_impl *g_ArtistIndex = new service_impl_single_t<metadb_index_client_impl>(strArtistPinTo, true);
 		static metadb_index_client_impl *g_clientObsolete = new service_impl_single_t<metadb_index_client_impl>(strObsoletePinTo);
+		// Same key as g_clientIndex, so recorded plays share the main record's hash
+		static metadb_index_client_impl *g_recordedIndex = new service_impl_single_t<metadb_index_client_impl>(strPinTo, true);
 
 		PFC_ASSERT(guid == guid_foo_enhanced_playcount_index ||
 				   guid == guid_foo_enhanced_playcount_obsolete ||
-				   guid == guid_foo_enhanced_playcount_artist_index);
+				   guid == guid_foo_enhanced_playcount_artist_index ||
+				   guid == guid_foo_enhanced_playcount_recorded_index);
 
 		if (guid == guid_foo_enhanced_playcount_index) {
 			return g_clientIndex;
 		} else if (guid == guid_foo_enhanced_playcount_artist_index) {
 			return g_ArtistIndex;
+		} else if (guid == guid_foo_enhanced_playcount_recorded_index) {
+			return g_recordedIndex;
 		}
 		return g_clientObsolete;
 	}
@@ -111,10 +116,12 @@ namespace foo_enhanced_playcount
 			}*/
 			api->add(clientByGUID(guid_foo_enhanced_playcount_index), guid_foo_enhanced_playcount_index, retentionPeriod);
 			api->add(clientByGUID(guid_foo_enhanced_playcount_artist_index), guid_foo_enhanced_playcount_artist_index, retentionPeriod);
+			api->add(clientByGUID(guid_foo_enhanced_playcount_recorded_index), guid_foo_enhanced_playcount_recorded_index, retentionPeriod);
 		}
 		catch (std::exception const &e) {
 			api->remove(guid_foo_enhanced_playcount_index);
 			api->remove(guid_foo_enhanced_playcount_artist_index);
+			api->remove(guid_foo_enhanced_playcount_recorded_index);
 			FB2K_console_formatter() << COMPONENT_NAME ": Critical initialization failure: " << e;
 			return;
 		}
