@@ -6,7 +6,7 @@ namespace foo_enhanced_playcount {
 	struct ExportOptions {
 		bool includeFoobar = true;
 		bool includeLastfm = false;
-		bool listenBrainz = true;		// false = Libre.fm TSV
+		bool listenBrainz = true;		// false = Libre.fm CSV
 		bool includeMediaPlayer = false;	// ListenBrainz only
 		exporter::DateRange range;		// Unix seconds, inclusive
 		pfc::string8 path;				// UTF-8 output path

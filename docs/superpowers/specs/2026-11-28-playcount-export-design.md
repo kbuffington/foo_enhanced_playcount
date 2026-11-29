@@ -17,7 +17,7 @@ The main preferences page is a fixed size, so export lives on its own child page
 |---|---|---|
 | Include foobar2000 plays | checkbox | checked |
 | Include last.fm scrobbles | checkbox | unchecked |
-| Format | dropdown: "ListenBrainz (JSONL)", "Libre.fm / GNU FM (tab-separated)" | ListenBrainz |
+| Format | dropdown: "ListenBrainz (JSONL)", "Libre.fm (CSV)" | ListenBrainz |
 | From | date picker, `DTS_SHOWNONE` | blank (unchecked) |
 | To | date picker, `DTS_SHOWNONE` | blank (unchecked) |
 | Export… | push button | disabled if neither source is checked |
@@ -28,7 +28,7 @@ The main preferences page is a fixed size, so export lives on its own child page
 - Export acts on the current on-screen control values; it does not require Apply and does not
   mark the page as changed.
 - Export… opens a Save File dialog whose default extension/filter matches the selected format
-  (`.jsonl` or `.txt`).
+  (`.jsonl` or `.csv`).
 
 ## Date semantics
 
@@ -109,18 +109,22 @@ import` payload shape:
 - Written with the bundled RapidJSON (`PrettyWriter` not required; plain `Writer`), streamed to
   the file to avoid holding the whole document in memory.
 
-### Libre.fm / GNU FM (`.txt`)
+### Libre.fm (`.csv`)
 
-Tab-separated, one listen per line, the layout read by `libreimport.py`:
+Matches Libre.fm's own data export, which ListenBrainz's "Libre.fm" importer accepts
+(`listenbrainz/background/listens_importer/librefm.py` in metabrainz/listenbrainz-server; see
+its `testdata/librefm*.csv`):
 
 ```
-timestamp<TAB>track<TAB>artist<TAB>album<TAB>trackMBID<TAB>artistMBID<TAB>albumMBID
+Artist,Track,Album,Time
+The Horrors,New Ice Age,Primary Colours,1690347960
 ```
 
-- `timestamp` in Unix seconds; empty strings for missing fields.
-- Tabs, CR, and LF inside fields are replaced with spaces.
-- Only the first artist MBID is written.
-- UTF-8, no BOM.
+- `Time` in Unix seconds; empty Album allowed. MBIDs are not part of the format.
+- RFC 4180 quoting: fields containing `,` or `"` are quoted, with `"` doubled. CR/LF inside
+  fields are replaced with spaces.
+- UTF-8, **no BOM**: the importer opens the file as `utf-8` and a BOM would break header
+  detection.
 
 ## Error handling
 
@@ -133,6 +137,6 @@ timestamp<TAB>track<TAB>artist<TAB>album<TAB>trackMBID<TAB>artistMBID<TAB>albumM
 - Date ranges: both blank, From only, To only, both set, From > To (error).
 - Sources: foobar only, last.fm only, both (verify merged duplicates are removed).
 - Validate JSON parses with `elbisaur import --preview`.
-- Validate TSV parses with `libreimport.py`'s reader.
+- Validate the CSV imports via ListenBrainz Settings → Import listens → Libre.fm.
 - Verify a library with duplicate-hash items exports each play once.
 - Cancel mid-export leaves no file.

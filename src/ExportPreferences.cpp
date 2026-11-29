@@ -65,7 +65,7 @@ BOOL ExportPreferencesDialog::OnInitDialog(CWindow, LPARAM)
 
 	CComboBox format(GetDlgItem(IDC_EXPORT_FORMAT));
 	format.AddString(L"ListenBrainz (JSONL)");
-	format.AddString(L"Libre.fm / GNU FM (tab-separated)");
+	format.AddString(L"Libre.fm (CSV)");
 	format.SetCurSel(config_.ExportFormatListenBrainz ? 0 : 1);
 	ClearDates();
 	UpdateExportButton();
@@ -197,11 +197,11 @@ void ExportPreferencesDialog::OnClickedExportButton(UINT, int, CWindow)
 		return;
 	}
 
-	pfc::string8 path = options.listenBrainz ? "foobar2000-listens.jsonl" : "foobar2000-scrobbles.txt";
+	pfc::string8 path = options.listenBrainz ? "foobar2000-listens.jsonl" : "foobar2000-scrobbles.csv";
 	const char *mask = options.listenBrainz
 		? "ListenBrainz JSON Lines (*.jsonl)|*.jsonl|All files|*.*"
-		: "Libre.fm / GNU FM scrobble log (*.txt)|*.txt|All files|*.*";
-	if (!uGetOpenFileName(m_hWnd, mask, 0, options.listenBrainz ? "jsonl" : "txt",
+		: "Libre.fm CSV (*.csv)|*.csv|All files|*.*";
+	if (!uGetOpenFileName(m_hWnd, mask, 0, options.listenBrainz ? "jsonl" : "csv",
 			"Export plays", nullptr, path, TRUE)) {
 		return;
 	}

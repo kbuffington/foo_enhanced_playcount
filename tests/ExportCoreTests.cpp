@@ -239,17 +239,31 @@ static void test_listenbrainz_media_player_option() {
 	CHECK(contains(bareOn.str(), "\"additional_info\":{\"media_player\":\"foobar2000\"}"));
 }
 
-static void test_librefm() {
-	TrackMeta t = fullTrack();
-	t.title = "Ti\ttle\r\nX";
+static void test_librefm_csv() {
+	// Matches Libre.fm's own export (Artist,Track,Album,Time), which ListenBrainz imports
+	TrackMeta t = fullTrack();			// artist contains quotes
+	t.title = "Line\r\nBreak, Comma";
 	TrackMeta bare;
 	bare.artist = "A";
 	bare.title = "T";
+	TrackMeta tab;
+	tab.artist = "Tab\tArtist";
+	tab.title = "Plain";
+	tab.album = "Bj\xC3\xB6rk";
 	std::ostringstream out;
-	writeLibreFm(out, {t, bare}, {{100, 0}, {200, 1}});
+	writeLibreFm(out, {t, bare, tab}, {{100, 0}, {200, 1}, {300, 2}});
 	CHECK(out.str() ==
-		"100\tTi tle  X\tArtist \"Q\"\tAlbum\trec-id\ta1\trel-id\n"
-		"200\tT\tA\t\t\t\t\n");
+		"Artist,Track,Album,Time\n"
+		"\"Artist \"\"Q\"\"\",\"Line  Break, Comma\",Album,100\n"
+		"A,T,,200\n"
+		"Tab\tArtist,Plain,Bj\xC3\xB6rk,300\n");
+	CHECK(!contains(out.str(), "rec-id"));	// MBIDs aren't part of Libre.fm's export
+}
+
+static void test_librefm_csv_header_only_when_listens() {
+	std::ostringstream out;
+	writeLibreFm(out, {}, {});
+	CHECK(out.str() == "Artist,Track,Album,Time\n");
 }
 
 int main() {
@@ -273,7 +287,8 @@ int main() {
 	test_listenbrainz_empty();
 	test_listenbrainz_utf8();
 	test_listenbrainz_media_player_option();
-	test_librefm();
+	test_librefm_csv();
+	test_librefm_csv_header_only_when_listens();
 
 	std::printf("%d checks, %d failures\n", g_checks, g_failures);
 	return g_failures ? 1 : 0;

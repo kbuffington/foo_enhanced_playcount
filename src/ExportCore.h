@@ -68,8 +68,9 @@ namespace exporter {
 	void writeListenBrainz(std::ostream &out, const std::vector<TrackMeta> &tracks,
 		const std::vector<Listen> &listens, bool includeMediaPlayer);
 
-	// Tab-separated lines as read by GNU FM's libreimport.py:
-	// timestamp, track, artist, album, track MBID, artist MBID, album MBID
+	// CSV in the layout of Libre.fm's own data export, which ListenBrainz can import:
+	// header "Artist,Track,Album,Time", Time in Unix seconds. Write it as UTF-8 without a BOM
+	// (ListenBrainz's importer would not find the header otherwise).
 	void writeLibreFm(std::ostream &out, const std::vector<TrackMeta> &tracks,
 		const std::vector<Listen> &listens);
 

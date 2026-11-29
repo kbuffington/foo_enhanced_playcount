@@ -131,25 +131,30 @@ namespace exporter {
 		stream.Flush();
 	}
 
-	static std::string sanitizeTsvField(const std::string &s) {
+	// RFC 4180 field: line breaks become spaces; quoted if it contains a comma or quote.
+	static std::string csvField(const std::string &s) {
 		std::string r(s);
-		std::replace_if(r.begin(), r.end(),
-			[](char c) { return c == '\t' || c == '\r' || c == '\n'; }, ' ');
-		return r;
+		std::replace_if(r.begin(), r.end(), [](char c) { return c == '\r' || c == '\n'; }, ' ');
+		if (r.find_first_of(",\"") == std::string::npos) return r;
+		std::string quoted = "\"";
+		for (char c : r) {
+			if (c == '"') quoted += '"';
+			quoted += c;
+		}
+		quoted += '"';
+		return quoted;
 	}
 
 	void writeLibreFm(std::ostream &out, const std::vector<TrackMeta> &tracks,
 		const std::vector<Listen> &listens)
 	{
+		out << "Artist,Track,Album,Time\n";
 		for (const Listen &listen : listens) {
 			const TrackMeta &t = tracks[listen.track];
-			out << listen.listenedAt << '\t'
-				<< sanitizeTsvField(t.title) << '\t'
-				<< sanitizeTsvField(t.artist) << '\t'
-				<< sanitizeTsvField(t.album) << '\t'
-				<< sanitizeTsvField(t.recordingMbid) << '\t'
-				<< sanitizeTsvField(t.artistMbids.empty() ? std::string() : t.artistMbids.front()) << '\t'
-				<< sanitizeTsvField(t.releaseMbid) << '\n';
+			out << csvField(t.artist) << ','
+				<< csvField(t.title) << ','
+				<< csvField(t.album) << ','
+				<< listen.listenedAt << '\n';
 		}
 	}
 

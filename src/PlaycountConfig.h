@@ -27,7 +27,7 @@ namespace foo_enhanced_playcount {
 		bool ExportMediaPlayer;		// ListenBrainz only: add media_player to each listen
 		bool ExportLastfmPlays;
 		bool ExportFoobarPlays;
-		bool ExportFormatListenBrainz;	// false = Libre.fm TSV
+		bool ExportFormatListenBrainz;	// false = Libre.fm CSV
 		bool CompareAlbumFields;
 		bool delayScrobbleRetrieval;
 
