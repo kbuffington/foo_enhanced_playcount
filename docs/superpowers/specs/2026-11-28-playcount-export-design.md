@@ -84,8 +84,9 @@ of listens written and tracks processed.
 ListenBrainz's "ListenBrainz" importer (`background/listens_importer/listenbrainz.py`, a
 `ZipBaseListensImporter`) only accepts a zip and reads every `*.jsonl` entry in it. The export
 mirrors ListenBrainz's own archive: one `listens/<year>/<month>.jsonl` entry per UTC month (month
-not zero-padded, e.g. `listens/2009/8.jsonl`), entries stored uncompressed (no zip writer in the
-SDK). Each entry's lines are:
+not zero-padded, e.g. `listens/2009/8.jsonl`). The zip container is written by ExportCore;
+entries are deflated with the vendored miniz 3.1.2 (`src/include/miniz`, MIT, configured in
+`src/miniz_config.h`). Each entry's lines are:
 
 JSON Lines: one listen object per line (shown pretty-printed below; written compact), matching ListenBrainz's export format and the `listen_type:
 import` payload shape:

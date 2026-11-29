@@ -1,6 +1,7 @@
 // Standalone tests for ExportCore (no foobar2000 dependencies).
 // Build & run: tests\run_tests.bat
 #include "../src/ExportCore.h"
+#include "../src/miniz_config.h"
 #include <cstdio>
 #include <sstream>
 #include <string>
@@ -300,21 +301,45 @@ static void test_listenbrainz_zip() {
 	const uint32_t cdSize = rd32(z, eocd + 12), cdOffset = rd32(z, eocd + 16);
 	CHECK(cdOffset + cdSize == eocd);
 
-	// first local entry: listens/2009/8.jsonl, stored, CRC and sizes match its two lines
+	// first local entry: listens/2009/8.jsonl, deflated; CRC/size are of its two lines, and the
+	// compressed bytes inflate back to them
 	CHECK(rd32(z, 0) == 0x04034b50u);
-	CHECK(rd16(z, 8) == 0);	// stored
+	CHECK(rd16(z, 4) == 20);	// version needed: 2.0 (deflate)
+	CHECK(rd16(z, 8) == 8);		// method: deflate
 	const uint16_t nameLen = rd16(z, 26);
 	CHECK(z.substr(30, nameLen) == "listens/2009/8.jsonl");
 	std::ostringstream expected;
 	writeListenBrainz(expected, {bare}, {listens[0], listens[1]}, false);
 	const std::string data = expected.str();
-	CHECK(rd32(z, 18) == data.size() && rd32(z, 22) == data.size());
+	const uint32_t compSize = rd32(z, 18);
+	CHECK(rd32(z, 22) == data.size());
 	CHECK(rd32(z, 14) == crc32(data.data(), data.size()));
-	CHECK(z.substr(30 + nameLen, data.size()) == data);
+	size_t outLen = 0;
+	void *inflated = tinfl_decompress_mem_to_heap(z.data() + 30 + nameLen, compSize, &outLen, 0);
+	CHECK(inflated != nullptr);
+	if (inflated) {
+		CHECK(std::string((const char *)inflated, outLen) == data);
+		mz_free(inflated);
+	}
+	// the central directory entry agrees with the local header
+	CHECK(rd32(z, cdOffset) == 0x02014b50u);
+	CHECK(rd16(z, cdOffset + 10) == 8);
+	CHECK(rd32(z, cdOffset + 20) == compSize && rd32(z, cdOffset + 24) == data.size());
+	CHECK(rd32(z, cdOffset + 42) == 0);	// local header offset of the first entry
 
 	CHECK(contains(z, "listens/2009/9.jsonl"));
 	CHECK(contains(z, "listens/2024/2.jsonl"));
 	CHECK(!contains(z, "listens/2009/08.jsonl"));
+}
+
+static void test_listenbrainz_zip_compresses() {
+	TrackMeta t = fullTrack();
+	std::vector<Listen> listens;
+	for (int i = 0; i < 2000; i++) listens.push_back({1249513118 + i * 300, 0});	// ~1 week, 2 months
+	std::ostringstream plain, zipped;
+	writeListenBrainz(plain, {t}, listens, true);
+	writeListenBrainzZip(zipped, {t}, listens, true, 1795900000);
+	CHECK(zipped.str().size() * 5 < plain.str().size());	// repetitive JSONL shrinks a lot
 }
 
 static void test_librefm_csv() {
@@ -369,6 +394,7 @@ int main() {
 	test_utc_year_month();
 	test_crc32();
 	test_listenbrainz_zip();
+	test_listenbrainz_zip_compresses();
 	test_librefm_csv();
 	test_librefm_csv_header_only_when_listens();
 

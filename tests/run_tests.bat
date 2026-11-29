@@ -7,5 +7,6 @@ call "%VSINSTALL%\VC\Auxiliary\Build\vcvars64.bat" >nul || exit /b 1
 
 cd /d "%~dp0"
 if not exist build mkdir build
-cl /nologo /std:c++17 /EHsc /W4 /utf-8 /I..\src\include /Fobuild\ /Fe:build\ExportCoreTests.exe ExportCoreTests.cpp ..\src\ExportCore.cpp || exit /b 1
+cl /nologo /W3 /utf-8 /I..\src /I..\src\include /c /Fobuild\miniz_impl.obj ..\src\miniz_impl.c || exit /b 1
+cl /nologo /std:c++17 /EHsc /W4 /utf-8 /I..\src\include /Fobuild\ /Fe:build\ExportCoreTests.exe ExportCoreTests.cpp ..\src\ExportCore.cpp build\miniz_impl.obj || exit /b 1
 build\ExportCoreTests.exe

@@ -77,8 +77,8 @@ namespace exporter {
 		const std::vector<Listen> &listens, bool includeMediaPlayer);
 
 	// Zip archive laid out like ListenBrainz's own export: one listens/<year>/<month>.jsonl
-	// entry per UTC month (month not zero-padded), each written by writeListenBrainz. Entries
-	// are stored uncompressed. nowUnix sets the entries' modification time.
+	// entry per UTC month (month not zero-padded), each written by writeListenBrainz and
+	// deflated with miniz. nowUnix sets the entries' modification time.
 	void writeListenBrainzZip(std::ostream &out, const std::vector<TrackMeta> &tracks,
 		const std::vector<Listen> &listens, bool includeMediaPlayer, int64_t nowUnix);
 

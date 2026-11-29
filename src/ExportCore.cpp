@@ -1,4 +1,5 @@
 #include "ExportCore.h"
+#include "miniz_config.h"
 #include <algorithm>
 #include <map>
 #include <sstream>
@@ -211,6 +212,17 @@ namespace exporter {
 		put16(s, v >> 16);
 	}
 
+	// Raw deflate (no zlib header), as stored in zip entries.
+	static std::string deflateRaw(const std::string &data) {
+		const int flags = (int)tdefl_create_comp_flags_from_zip_params(MZ_DEFAULT_LEVEL, -MZ_DEFAULT_WINDOW_BITS, MZ_DEFAULT_STRATEGY);
+		size_t outLen = 0;
+		void *out = tdefl_compress_mem_to_heap(data.data(), data.size(), &outLen, flags);
+		if (!out) throw std::runtime_error("Unable to compress export data");
+		std::string compressed((const char *)out, outLen);
+		mz_free(out);
+		return compressed;
+	}
+
 	void writeListenBrainzZip(std::ostream &out, const std::vector<TrackMeta> &tracks,
 		const std::vector<Listen> &listens, bool includeMediaPlayer, int64_t nowUnix)
 	{
@@ -240,32 +252,34 @@ namespace exporter {
 				throw std::runtime_error("Export is too large for a zip archive");
 			}
 			const uint32_t crc = crc32(data.data(), data.size());
+			const std::string compressed = deflateRaw(data);
+			if (compressed.size() > 0xFFFFFFFFu) throw std::runtime_error("Export is too large for a zip archive");
 
 			std::string header;
 			put32(header, 0x04034b50u);		// local file header
-			put16(header, 10);				// version needed: 1.0 (stored)
+			put16(header, 20);				// version needed: 2.0 (deflate)
 			put16(header, 0);				// flags
-			put16(header, 0);				// method: stored
+			put16(header, 8);				// method: deflate
 			put16(header, dosTime);
 			put16(header, dosDate);
 			put32(header, crc);
-			put32(header, (uint32_t)data.size());
+			put32(header, (uint32_t)compressed.size());
 			put32(header, (uint32_t)data.size());
 			put16(header, (uint32_t)name.size());
 			put16(header, 0);				// extra length
 			header += name;
 			out.write(header.data(), header.size());
-			out.write(data.data(), data.size());
+			out.write(compressed.data(), compressed.size());
 
 			put32(central, 0x02014b50u);	// central directory header
 			put16(central, 20);				// version made by
-			put16(central, 10);				// version needed
-			put16(central, 0);
-			put16(central, 0);
+			put16(central, 20);				// version needed
+			put16(central, 0);				// flags
+			put16(central, 8);				// method: deflate
 			put16(central, dosTime);
 			put16(central, dosDate);
 			put32(central, crc);
-			put32(central, (uint32_t)data.size());
+			put32(central, (uint32_t)compressed.size());
 			put32(central, (uint32_t)data.size());
 			put16(central, (uint32_t)name.size());
 			put16(central, 0);				// extra length
@@ -276,7 +290,7 @@ namespace exporter {
 			put32(central, (uint32_t)offset);
 			central += name;
 
-			offset += header.size() + data.size();
+			offset += header.size() + compressed.size();
 		}
 		if (offset + central.size() > 0xFFFFFFFFu) throw std::runtime_error("Export is too large for a zip archive");
 
