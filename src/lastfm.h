@@ -9,9 +9,9 @@ using namespace pfc;
 namespace foo_enhanced_playcount {
 	class Lastfm {
 	public:
-		Lastfm::Lastfm(metadb_index_hash hash = 0, string8 trackartist = "", string8 trackalbum = "", string8 tracktitle = "");
+		Lastfm(metadb_index_hash hash = 0, string8 trackartist = "", string8 trackalbum = "", string8 tracktitle = "");
 		std::vector<t_filetimestamp> queryByTrack(t_filetimestamp lastPlay);
-		std::vector<scrobbleData> Lastfm::queryRecentTracks(bool recent = true, t_filetimestamp timestamp = 0);
+		std::vector<scrobbleData> queryRecentTracks(bool recent = true, t_filetimestamp timestamp = 0);
 
 	private:
 		bool parseTrackJson(const string8 buffer, std::vector<t_filetimestamp>& playTimes, t_uint64 lastPlayed);
