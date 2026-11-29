@@ -370,6 +370,7 @@ copy /Y "$(TargetPath)" "D:\Source\foobar2000-2.0x64_portable\profile\user-compo
     <ClCompile Include="ExportCore.cpp" />
     <ClCompile Include="ExportPreferences.cpp" />
     <ClCompile Include="miniz_impl.c" />
+    <ClCompile Include="Import.cpp" />
     <ClCompile Include="ImportCore.cpp" />
     <ClCompile Include="RecordedPlays.cpp" />
   </ItemGroup>
@@ -389,6 +390,7 @@ copy /Y "$(TargetPath)" "D:\Source\foobar2000-2.0x64_portable\profile\user-compo
     <ClInclude Include="Export.h" />
     <ClInclude Include="ExportCore.h" />
     <ClInclude Include="miniz_config.h" />
+    <ClInclude Include="Import.h" />
     <ClInclude Include="ImportCore.h" />
     <ClInclude Include="RecordedPlays.h" />
   </ItemGroup>
