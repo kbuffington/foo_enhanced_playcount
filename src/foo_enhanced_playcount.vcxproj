@@ -371,6 +371,7 @@ copy /Y "$(TargetPath)" "D:\Source\foobar2000-2.0x64_portable\profile\user-compo
     <ClCompile Include="ExportPreferences.cpp" />
     <ClCompile Include="miniz_impl.c" />
     <ClCompile Include="Import.cpp" />
+    <ClCompile Include="ImportPreferences.cpp" />
     <ClCompile Include="ImportCore.cpp" />
     <ClCompile Include="RecordedPlays.cpp" />
   </ItemGroup>

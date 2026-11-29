@@ -102,6 +102,23 @@ BEGIN
     PUSHBUTTON      "Export...",IDC_EXPORT_BUTTON,245,173,60,14
 END
 
+IDD_IMPORT_PREFERENCES DIALOGEX 0, 0, 332, 288
+STYLE DS_SETFONT | WS_CHILD
+FONT 8, "Microsoft Sans Serif", 400, 0, 0x0
+BEGIN
+    GROUPBOX        "Import plays",IDC_STATIC,16,18,299,150
+    LTEXT           "Import listens from a ListenBrainz export, Pano Scrobbler or Libre.fm file. Listens are matched to tracks in your media library and stored as recorded plays (%recorded_play_count% and the other %recorded_*% fields).",IDC_STATIC,26,32,280,26
+    LTEXT           "Import type:",IDC_STATIC,26,68,44,8
+    COMBOBOX        IDC_IMPORT_FORMAT,72,66,160,60,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "File:",IDC_STATIC,26,88,44,8
+    EDITTEXT        IDC_IMPORT_FILE,72,86,168,13,ES_AUTOHSCROLL
+    PUSHBUTTON      "Browse...",IDC_IMPORT_BROWSE,245,85,60,14
+    CONTROL         "Replace existing recorded plays",IDC_IMPORT_REPLACE,
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,72,108,200,10
+    LTEXT           "When checked, the recorded plays of every library track are cleared before importing. Otherwise only listens that aren't already recorded are added.",IDC_STATIC,84,121,222,18
+    PUSHBUTTON      "Import...",IDC_IMPORT_BUTTON,245,147,60,14
+END
+
 
 /////////////////////////////////////////////////////////////////////////////
 //
@@ -120,6 +137,14 @@ BEGIN
     END
 
     IDD_EXPORT_PREFERENCES, DIALOG
+    BEGIN
+        LEFTMARGIN, 7
+        RIGHTMARGIN, 325
+        TOPMARGIN, 7
+        BOTTOMMARGIN, 281
+    END
+
+    IDD_IMPORT_PREFERENCES, DIALOG
     BEGIN
         LEFTMARGIN, 7
         RIGHTMARGIN, 325

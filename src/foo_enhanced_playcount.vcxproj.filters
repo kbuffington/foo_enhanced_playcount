@@ -52,6 +52,9 @@
     <ClCompile Include="Import.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="ImportPreferences.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="ImportCore.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

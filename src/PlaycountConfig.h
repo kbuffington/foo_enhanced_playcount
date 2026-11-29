@@ -43,6 +43,8 @@ namespace foo_enhanced_playcount {
 		// exporter::ExportFormat. Appended after all versioned fields: older component versions
 		// stop reading before it, and configs saved by them simply lack it (default applies).
 		uint32_t ExportFormat;
+		// Import type, using the same values as ExportFormat. Appended after it, same rules.
+		uint32_t ImportFormat;
 
 	private:
 		virtual void get_data_raw(stream_writer* p_stream, abort_callback& p_abort) override;

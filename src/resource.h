@@ -4,6 +4,7 @@
 //
 #define IDD_PREFERENCES                 148
 #define IDD_EXPORT_PREFERENCES          149
+#define IDD_IMPORT_PREFERENCES          150
 #define IDC_EPC_LASTFM_NAME             1001
 #define IDC_ENABLE_LASTFM_PLAYCOUNTS    1002
 #define IDC_EPC_ARTIST_STRING           1003
@@ -24,14 +25,19 @@
 #define IDC_EXPORT_TO                   1031
 #define IDC_EXPORT_BUTTON               1032
 #define IDC_EXPORT_MEDIA_PLAYER         1033
+#define IDC_IMPORT_FORMAT               1034
+#define IDC_IMPORT_FILE                 1035
+#define IDC_IMPORT_BROWSE               1036
+#define IDC_IMPORT_REPLACE              1037
+#define IDC_IMPORT_BUTTON               1038
 
 // Next default values for new objects
 //
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
-#define _APS_NEXT_RESOURCE_VALUE        150
+#define _APS_NEXT_RESOURCE_VALUE        151
 #define _APS_NEXT_COMMAND_VALUE         40001
-#define _APS_NEXT_CONTROL_VALUE         1034
+#define _APS_NEXT_CONTROL_VALUE         1039
 #define _APS_NEXT_SYMED_VALUE           101
 #endif
 #endif
