@@ -505,10 +505,25 @@ namespace enhanced_playcount_fields {
 				}
 			}
 
-			// Merged recorded plays (imported + foobar2000, deduplicated), like %recorded_play_count%
-			uint64_t recorded_playcount = 0;
-			for (const auto &entry : handleOf) {
-				recorded_playcount += recorded_plays_get(entry.second.get_ptr(), entry.first).size();
+			// Merged recorded plays (imported + foobar2000, deduplicated), like %recorded_played_times%.
+			// Listed only when exactly one selected record has any, like the scrobble list.
+			pfc::string8 recorded_times;
+			{
+				size_t recordsWithPlays = 0;
+				std::vector<int64_t> onlyPlays;
+				for (const auto &entry : handleOf) {
+					std::vector<int64_t> plays = recorded_plays_get(entry.second.get_ptr(), entry.first);
+					if (!plays.empty()) {
+						recordsWithPlays++;
+						onlyPlays.swap(plays);
+					}
+				}
+				if (recordsWithPlays == 1) {
+					std::vector<t_filetimestamp> times;
+					times.reserve(onlyPlays.size());
+					for (int64_t t : onlyPlays) times.push_back(pfc::fileTimeUtoW((uint64_t)t));
+					recorded_times = getPlayTimesStr(times, true, false, true).c_str();
+				}
 			}
 
 			uint64_t lastfm_playcount = 0;
@@ -565,11 +580,17 @@ namespace enhanced_playcount_fields {
 			}
 
 			p_out.set_property(strPropertiesGroup, priorityBase + 0, PFC_string_formatter() << "Scrobbled", PFC_string_formatter() << lastfm_playcount << " times");
-			p_out.set_property(strPropertiesGroup, priorityBase + 0.5, PFC_string_formatter() << "Recorded", PFC_string_formatter() << recorded_playcount << " times");
 			p_out.set_property(strPropertiesGroup, priorityBase + 1, PFC_string_formatter() << "First scrobble", first_scrobble_str);
 			p_out.set_property(strPropertiesGroup, priorityBase + 2, PFC_string_formatter() << "Last scrobble", last_scrobble_str);
 			if (scrobble_times.length() > 0) {
 				p_out.set_property(strPropertiesGroup, priorityBase + 3, PFC_string_formatter() << "Last.fm scrobbles", scrobble_times);
+			}
+			if (recorded_times.length() > 0) {
+				if (recorded_times.get_length() > MAX_PROPERTY_LENGTH) {
+					recorded_times.truncate(MAX_PROPERTY_LENGTH);
+					recorded_times += "...";
+				}
+				p_out.set_property(strPropertiesGroup, priorityBase + 4, PFC_string_formatter() << "Recorded plays", recorded_times);
 			}
 		}
 		void enumerate_properties(metadb_handle_list_cref p_tracks, track_property_callback& p_out) {
