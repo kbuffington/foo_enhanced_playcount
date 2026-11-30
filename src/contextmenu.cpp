@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "PlaycountConfig.h"
 #include "PlayedTimes.h"
+#include "ImportedPlays.h"
 #ifdef _DEBUG
 #include "Export.h"
 #endif
@@ -42,7 +43,8 @@ static void ExportLastfmScrobbles(metadb_handle_list_cref items) {
 class myitem : public contextmenu_item_simple {
 public:
 	enum {
-		cmd_clear_lastfm = 0,
+		cmd_clear_imported = 0,		// menu order follows this enum; items are identified by GUID
+		cmd_clear_lastfm,
 		cmd_get_scrobbles,
 #ifdef _DEBUG
 		cmd_debug_export_lastfm,	// debug builds only
@@ -53,6 +55,7 @@ public:
 	unsigned get_num_items() {return cmd_total;}
 	void get_item_name(unsigned p_index,pfc::string_base & p_out) {
 		switch(p_index) {
+			case cmd_clear_imported: p_out = "Clear imported plays"; break;
 			case cmd_clear_lastfm: p_out = "Clear saved last.fm plays"; break;
 			case cmd_get_scrobbles: p_out = "Get last.fm scrobbles"; break;
 #ifdef _DEBUG
@@ -72,6 +75,9 @@ public:
 	}
 	void context_command(unsigned p_index, metadb_handle_list_cref p_data, const GUID& p_caller) {
 		switch(p_index) {
+			case cmd_clear_imported:
+				ClearImportedPlays(p_data);
+				break;
 			case cmd_clear_lastfm:
 				ClearLastFmRecords(p_data);
 				break;
@@ -90,6 +96,8 @@ public:
 
 	GUID get_item_guid(unsigned p_index) {
 		// These GUIDs identify our context menu items.
+		// {C79E0EF5-A2EE-4320-9024-8EE12E4E9763}
+		static const GUID guid_clear_imported = { 0xc79e0ef5, 0xa2ee, 0x4320,{ 0x90, 0x24, 0x8e, 0xe1, 0x2e, 0x4e, 0x97, 0x63 } };
 		static const GUID guid_reset = { 0xac78cb04, 0x1f14, 0x4fcf,{ 0x83, 0xeb, 0x88, 0xb1, 0x9b, 0x3c, 0xe2, 0x31 } };
 		static const GUID guid_get_scrobbles = { 0xa3c55d95, 0x64f9, 0x4349,{ 0xa1, 0x2f, 0x62, 0xea, 0x7f, 0xb4, 0x81, 0x2a } };
 #ifdef _DEBUG
@@ -99,6 +107,7 @@ public:
 
 
 		switch(p_index) {
+			case cmd_clear_imported: return guid_clear_imported;
 			case cmd_clear_lastfm: return guid_reset;
 			case cmd_get_scrobbles: return guid_get_scrobbles;
 #ifdef _DEBUG
@@ -110,6 +119,9 @@ public:
 	}
 	bool get_item_description(unsigned p_index,pfc::string_base & p_out) {
 		switch(p_index) {
+			case cmd_clear_imported:
+				p_out = "Clears all imported plays for selected tracks. foobar2000 plays and last.fm scrobbles are kept.";
+				return true;
 			case cmd_clear_lastfm:
 				p_out = "Clears all recorded last.fm plays for selected tracks.";
 				return true;

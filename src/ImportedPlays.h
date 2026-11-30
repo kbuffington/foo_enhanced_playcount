@@ -16,4 +16,8 @@ namespace foo_enhanced_playcount {
 	// Adds plays not already recorded (to the second); returns how many were added.
 	size_t addImportedPlays(metadb_index_hash hash, const std::vector<int64_t> &times);
 
+	// Clears the imported plays of the given tracks (foobar2000 plays and last.fm scrobbles are
+	// stored separately and untouched) and refreshes their display. Main thread.
+	void ClearImportedPlays(metadb_handle_list_cref items);
+
 } // namespace foo_enhanced_playcount

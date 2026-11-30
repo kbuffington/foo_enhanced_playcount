@@ -505,18 +505,22 @@ namespace enhanced_playcount_fields {
 				}
 			}
 
-			// Merged recorded plays (imported + foobar2000, deduplicated), like %recorded_played_times%.
-			// Listed only when exactly one selected record has any, like the scrobble list.
+			// Merged recorded plays (imported + foobar2000, deduplicated), like %recorded_*%: count and
+			// first/last across the selection; the list only when exactly one record has any.
+			uint64_t recorded_playcount = 0;
+			int64_t first_recorded = 0, last_recorded = 0;
 			pfc::string8 recorded_times;
 			{
 				size_t recordsWithPlays = 0;
 				std::vector<int64_t> onlyPlays;
 				for (const auto &entry : handleOf) {
 					std::vector<int64_t> plays = recorded_plays_get(entry.second.get_ptr(), entry.first);
-					if (!plays.empty()) {
-						recordsWithPlays++;
-						onlyPlays.swap(plays);
-					}
+					if (plays.empty()) continue;
+					recorded_playcount += plays.size();
+					if (recordsWithPlays == 0 || plays.front() < first_recorded) first_recorded = plays.front();
+					if (recordsWithPlays == 0 || plays.back() > last_recorded) last_recorded = plays.back();
+					recordsWithPlays++;
+					onlyPlays.swap(plays);
 				}
 				if (recordsWithPlays == 1) {
 					std::vector<t_filetimestamp> times;
@@ -584,6 +588,22 @@ namespace enhanced_playcount_fields {
 				}
 			}
 
+			// Recorded lines first: count always, first/last only when there are plays
+			p_out.set_property(strPropertiesGroup, priorityBase - 4, PFC_string_formatter() << "Recorded playcount", PFC_string_formatter() << recorded_playcount);
+			if (recorded_playcount > 0) {
+				p_out.set_property(strPropertiesGroup, priorityBase - 3, PFC_string_formatter() << "First recorded",
+					foobar2000_io::format_filetimestamp(pfc::fileTimeUtoW((uint64_t)first_recorded)));
+				p_out.set_property(strPropertiesGroup, priorityBase - 2, PFC_string_formatter() << "Last recorded",
+					foobar2000_io::format_filetimestamp(pfc::fileTimeUtoW((uint64_t)last_recorded)));
+			}
+			if (recorded_times.length() > 0) {
+				if (recorded_times.get_length() > MAX_PROPERTY_LENGTH) {
+					recorded_times.truncate(MAX_PROPERTY_LENGTH);
+					recorded_times += "...";
+				}
+				p_out.set_property(strPropertiesGroup, priorityBase - 1, PFC_string_formatter() << "Recorded plays", recorded_times);
+			}
+
 			// Scrobble count always (0 is informative); the other last.fm lines only when there are scrobbles
 			p_out.set_property(strPropertiesGroup, priorityBase + 0, PFC_string_formatter() << "Scrobbled", PFC_string_formatter() << lastfm_playcount << " times");
 			if (lastfm_playcount > 0) {
@@ -592,13 +612,6 @@ namespace enhanced_playcount_fields {
 				if (scrobble_times.length() > 0) {
 					p_out.set_property(strPropertiesGroup, priorityBase + 3, PFC_string_formatter() << "Last.fm scrobbles", scrobble_times);
 				}
-			}
-			if (recorded_times.length() > 0) {
-				if (recorded_times.get_length() > MAX_PROPERTY_LENGTH) {
-					recorded_times.truncate(MAX_PROPERTY_LENGTH);
-					recorded_times += "...";
-				}
-				p_out.set_property(strPropertiesGroup, priorityBase + 4, PFC_string_formatter() << "Recorded plays", recorded_times);
 			}
 		}
 		void enumerate_properties(metadb_handle_list_cref p_tracks, track_property_callback& p_out) {

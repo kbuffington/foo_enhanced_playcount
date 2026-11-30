@@ -2,6 +2,7 @@
 #include "ImportedPlays.h"
 #include "globals.h"
 #include "ImportCore.h"
+#include "PlayedTimes.h"
 #include <algorithm>
 #include <mutex>
 
@@ -71,6 +72,28 @@ namespace {
 		times.erase(std::unique(times.begin(), times.end()), times.end());
 		std::lock_guard<std::mutex> guard(g_importedPlaysMutex);
 		writeUnlocked(hash, times);
+	}
+
+	void ClearImportedPlays(metadb_handle_list_cref items) {
+		try {
+			auto client = clientByGUID(guid_foo_enhanced_playcount_index);	// imported plays share its hash
+			pfc::avltree_t<metadb_index_hash> cleared;
+			for (size_t i = 0; i < items.get_count(); i++) {
+				metadb_index_hash hash;
+				if (!client->hashHandle(items[i], hash) || cleared.have_item(hash)) continue;
+				if (!getImportedPlays(hash).empty()) {
+					setImportedPlays(hash, {});
+					cleared += hash;
+				}
+			}
+			if (cleared.get_count() == 0) return;
+			pfc::list_t<metadb_index_hash> hashes;
+			for (auto it = cleared.first(); it.is_valid(); ++it) hashes += *it;
+			indexManager()->dispatch_refresh(guid_foo_enhanced_playcount_imported_index, hashes);
+		}
+		catch (std::exception const &e) {
+			popup_message::g_complain("Could not clear imported plays", e);
+		}
 	}
 
 	size_t addImportedPlays(metadb_index_hash hash, const std::vector<int64_t> &times) {
