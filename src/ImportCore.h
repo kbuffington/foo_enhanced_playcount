@@ -45,6 +45,15 @@ namespace importer {
 	// lowercased; other bytes are left alone (callers lowercase Unicode text beforehand).
 	std::string normalizeMatchText(const std::string &text);
 
+	// The merged "recorded plays" of one track: its imported plays (real start times) plus its
+	// foobar2000 plays (Unix seconds) that aren't the same listen as an imported play. Uses the
+	// export's rules: near-duplicate imported plays (<= 61s apart and closer than the track length)
+	// collapse to one, and a foobar2000 play from 60s before an imported play to the track length
+	// + 60s after it is that listen (the imported time is kept; each absorbs at most one).
+	// Result is sorted ascending.
+	std::vector<int64_t> mergeRecordedPlays(const std::vector<int64_t> &importedPlays,
+		const std::vector<int64_t> &foobarPlays, int64_t durationSeconds);
+
 	// Merges `incoming` into `existing` (sorted, unique), skipping times already present.
 	// Returns how many were added. `existing` stays sorted and unique.
 	size_t mergeTimes(std::vector<int64_t> &existing, std::vector<int64_t> incoming);

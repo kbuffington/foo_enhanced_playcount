@@ -1,7 +1,7 @@
 #include "stdafx.h"
 #include "Import.h"
 #include "ImportCore.h"
-#include "RecordedPlays.h"
+#include "ImportedPlays.h"
 #include "globals.h"
 #include "PlaycountConfig.h"
 #include "PlayedTimes.h"
@@ -112,21 +112,21 @@ namespace {
 
 				// Writing starts here; records written before a cancel stay written (and are refreshed).
 				if (m_options.replace) {
-					p_status.set_item("Clearing recorded plays...");
+					p_status.set_item("Clearing imported plays...");
 					for (size_t i = 0; i < index.allHashes.size(); i++) {
 						if ((i & 255) == 0) {
 							p_abort.check();
 							p_status.set_progress(i, index.allHashes.size());
 						}
 						const metadb_index_hash h = index.allHashes[i];
-						if (!getRecordedPlays(h).empty()) {
-							setRecordedPlays(h, {});
+						if (!getImportedPlays(h).empty()) {
+							setImportedPlays(h, {});
 							m_changed.insert(h);
 						}
 					}
 				}
 
-				p_status.set_item("Saving recorded plays...");
+				p_status.set_item("Saving imported plays...");
 				size_t done = 0;
 				for (auto &entry : perTrack) {
 					if ((done++ & 63) == 0) {
@@ -136,7 +136,7 @@ namespace {
 					std::vector<int64_t> &times = entry.second;
 					std::sort(times.begin(), times.end());
 					times.erase(std::unique(times.begin(), times.end()), times.end());
-					const size_t added = addRecordedPlays(entry.first, times);
+					const size_t added = addImportedPlays(entry.first, times);
 					m_added += added;
 					m_alreadyPresent += times.size() - added;
 					if (added) m_changed.insert(entry.first);
@@ -155,7 +155,7 @@ namespace {
 			if (!m_changed.empty()) {
 				pfc::list_t<metadb_index_hash> hashes;
 				for (metadb_index_hash h : m_changed) hashes += h;
-				metadb_index_manager::get()->dispatch_refresh(guid_foo_enhanced_playcount_recorded_index, hashes);
+				metadb_index_manager::get()->dispatch_refresh(guid_foo_enhanced_playcount_imported_index, hashes);
 			}
 			if (p_was_aborted || m_aborted) return;
 			if (!m_error.is_empty()) {
@@ -165,8 +165,8 @@ namespace {
 			pfc::string8 msg;
 			msg << "Read " << m_read << " listens from:\n" << m_options.path << "\n\n"
 				<< "Matched " << m_matched << " listens to " << m_tracks << " library tracks.\n"
-				<< "Added " << m_added << " new recorded plays";
-			if (m_alreadyPresent) msg << " (" << m_alreadyPresent << " were already recorded)";
+				<< "Added " << m_added << " new imported plays";
+			if (m_alreadyPresent) msg << " (" << m_alreadyPresent << " were already imported)";
 			msg << ".";
 			if (m_unmatched) {
 				msg << "\n\n" << m_unmatched << " listens didn't match any library track; see the console for examples.";

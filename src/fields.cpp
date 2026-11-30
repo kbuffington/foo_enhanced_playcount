@@ -4,7 +4,10 @@
 #include <sstream>
 #include "PlayedTimes.h"
 #include "artistTimes.h"
-#include "RecordedPlays.h"
+#include "ImportedPlays.h"
+#include "ImportCore.h"
+#include "ExportCore.h"
+#include <cmath>
 
 using namespace foo_enhanced_playcount;
 
@@ -32,11 +35,19 @@ namespace enhanced_playcount_fields {
 
 		ARTIST_LAST_PLAYED,
 
+		// Merged: imported + foobar2000 plays, deduplicated
 		RECORDED_PLAY_COUNT,
 		RECORDED_PLAYED_TIMES,
 		RECORDED_PLAYED_TIMES_JS,
 		RECORDED_FIRST_PLAYED,
 		RECORDED_LAST_PLAYED,
+
+		// Imported plays only, as stored
+		IMPORTED_PLAY_COUNT,
+		IMPORTED_PLAYED_TIMES,
+		IMPORTED_PLAYED_TIMES_JS,
+		IMPORTED_FIRST_PLAYED,
+		IMPORTED_LAST_PLAYED,
 
 		MAX_NUM_FIELDS	// always last entry in this enum
 	};
@@ -55,36 +66,64 @@ namespace enhanced_playcount_fields {
 		return playTimes;
 	}
 
-	// %recorded_*% fields. Recorded plays share the main index's hash (same pin key).
-	static bool recorded_field(t_uint32 index, metadb_index_hash hash, titleformat_text_out *out) {
-		const std::vector<int64_t> recorded = getRecordedPlays(hash);
-		if (index == RECORDED_PLAY_COUNT) {
-			out->write_int(titleformat_inputtypes::meta, (t_int64)recorded.size());
-			return !recorded.empty();
+	// The five variants shared by the %imported_*% and %recorded_*% field families.
+	enum class plays_field { count, played_times, played_times_js, first_played, last_played };
+	// process_field maps each family onto plays_field by offset, so their order must match it
+	static_assert(RECORDED_PLAYED_TIMES - RECORDED_PLAY_COUNT == (int)plays_field::played_times &&
+		RECORDED_PLAYED_TIMES_JS - RECORDED_PLAY_COUNT == (int)plays_field::played_times_js &&
+		RECORDED_FIRST_PLAYED - RECORDED_PLAY_COUNT == (int)plays_field::first_played &&
+		RECORDED_LAST_PLAYED - RECORDED_PLAY_COUNT == (int)plays_field::last_played, "RECORDED_* order");
+	static_assert(IMPORTED_PLAYED_TIMES - IMPORTED_PLAY_COUNT == (int)plays_field::played_times &&
+		IMPORTED_PLAYED_TIMES_JS - IMPORTED_PLAY_COUNT == (int)plays_field::played_times_js &&
+		IMPORTED_FIRST_PLAYED - IMPORTED_PLAY_COUNT == (int)plays_field::first_played &&
+		IMPORTED_LAST_PLAYED - IMPORTED_PLAY_COUNT == (int)plays_field::last_played, "IMPORTED_* order");
+
+	// Writes one field from a sorted list of Unix play times. Returns false (field "not present")
+	// when there are no plays, like the %lastfm_*% fields.
+	static bool write_plays_field(plays_field kind, const std::vector<int64_t> &plays, titleformat_text_out *out) {
+		if (kind == plays_field::count) {
+			out->write_int(titleformat_inputtypes::meta, (t_int64)plays.size());
+			return !plays.empty();
 		}
-		if (recorded.empty()) {
-			out->write(titleformat_inputtypes::meta,
-				(index == RECORDED_PLAYED_TIMES || index == RECORDED_PLAYED_TIMES_JS) ? "[]" : "N/A");
+		if (plays.empty()) {
+			const bool list = kind == plays_field::played_times || kind == plays_field::played_times_js;
+			out->write(titleformat_inputtypes::meta, list ? "[]" : "N/A");
 			return false;
 		}
-		switch (index) {
-		case RECORDED_PLAYED_TIMES:
-		case RECORDED_PLAYED_TIMES_JS: {
+		switch (kind) {
+		case plays_field::played_times:
+		case plays_field::played_times_js: {
 			std::vector<t_filetimestamp> times;
-			times.reserve(recorded.size());
-			for (int64_t t : recorded) times.push_back(pfc::fileTimeUtoW((uint64_t)t));
-			out->write(titleformat_inputtypes::meta, getPlayTimesStr(times, index == RECORDED_PLAYED_TIMES,
-				index == RECORDED_PLAYED_TIMES_JS).c_str());
+			times.reserve(plays.size());
+			for (int64_t t : plays) times.push_back(pfc::fileTimeUtoW((uint64_t)t));
+			out->write(titleformat_inputtypes::meta, getPlayTimesStr(times, kind == plays_field::played_times,
+				kind == plays_field::played_times_js).c_str());
 			break;
 		}
-		case RECORDED_FIRST_PLAYED:
-			out->write(titleformat_inputtypes::meta, foobar2000_io::format_filetimestamp(pfc::fileTimeUtoW((uint64_t)recorded.front())));
+		case plays_field::first_played:
+			out->write(titleformat_inputtypes::meta, foobar2000_io::format_filetimestamp(pfc::fileTimeUtoW((uint64_t)plays.front())));
 			break;
-		case RECORDED_LAST_PLAYED:
-			out->write(titleformat_inputtypes::meta, foobar2000_io::format_filetimestamp(pfc::fileTimeUtoW((uint64_t)recorded.back())));
+		case plays_field::last_played:
+			out->write(titleformat_inputtypes::meta, foobar2000_io::format_filetimestamp(pfc::fileTimeUtoW((uint64_t)plays.back())));
+			break;
+		default:
 			break;
 		}
 		return true;
+	}
+
+	// The merged "recorded plays": imported plays plus this track's foobar2000 plays, deduplicated
+	// (see importer::mergeRecordedPlays). foobar2000 plays stay stored separately; this is a view.
+	static std::vector<int64_t> recorded_plays_get(metadb_handle *handle, metadb_index_hash hash) {
+		const int64_t now = (int64_t)pfc::fileTimeWtoU(filetimestamp_from_system_timer());
+		std::vector<int64_t> foobar;
+		for (t_filetimestamp ft : getRecord(hash).foobarPlaytimes) {
+			int64_t t;
+			if (exporter::plausibleUnixTime(ft, now, t)) foobar.push_back(t);	// drops corrupt times
+		}
+		const double length = handle->get_length();
+		return importer::mergeRecordedPlays(getImportedPlays(hash), foobar,
+			length > 0 ? (int64_t)std::llround(length) : 0);
 	}
 
 	static t_filetimestamp artisttime_get(metadb_index_hash hash) {
@@ -176,6 +215,21 @@ namespace enhanced_playcount_fields {
 			case RECORDED_LAST_PLAYED:
 				out = "recorded_last_played";
 				break;
+			case IMPORTED_PLAY_COUNT:
+				out = "imported_play_count";
+				break;
+			case IMPORTED_PLAYED_TIMES:
+				out = "imported_played_times";
+				break;
+			case IMPORTED_PLAYED_TIMES_JS:
+				out = "imported_played_times_js";
+				break;
+			case IMPORTED_FIRST_PLAYED:
+				out = "imported_first_played";
+				break;
+			case IMPORTED_LAST_PLAYED:
+				out = "imported_last_played";
+				break;
 			}
 		}
 		bool process_field(t_uint32 index, metadb_handle* handle, titleformat_text_out* out) {
@@ -198,7 +252,14 @@ namespace enhanced_playcount_fields {
 			case RECORDED_PLAYED_TIMES_JS:
 			case RECORDED_FIRST_PLAYED:
 			case RECORDED_LAST_PLAYED:
-				return recorded_field(index, hash, out);
+				// imported plays share the main index's hash (same pin key)
+				return write_plays_field((plays_field)(index - RECORDED_PLAY_COUNT), recorded_plays_get(handle, hash), out);
+			case IMPORTED_PLAY_COUNT:
+			case IMPORTED_PLAYED_TIMES:
+			case IMPORTED_PLAYED_TIMES_JS:
+			case IMPORTED_FIRST_PLAYED:
+			case IMPORTED_LAST_PLAYED:
+				return write_plays_field((plays_field)(index - IMPORTED_PLAY_COUNT), getImportedPlays(hash), out);
 			case PLAYED_TIMES:
 			case PLAYED_TIMES_JS:
 			case PLAYED_TIMES_RAW:

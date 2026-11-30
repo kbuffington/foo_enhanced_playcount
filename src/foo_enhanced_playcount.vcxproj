@@ -373,7 +373,7 @@ copy /Y "$(TargetPath)" "D:\Source\foobar2000-2.0x64_portable\profile\user-compo
     <ClCompile Include="Import.cpp" />
     <ClCompile Include="ImportPreferences.cpp" />
     <ClCompile Include="ImportCore.cpp" />
-    <ClCompile Include="RecordedPlays.cpp" />
+    <ClCompile Include="ImportedPlays.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Bindings.h" />
@@ -393,7 +393,7 @@ copy /Y "$(TargetPath)" "D:\Source\foobar2000-2.0x64_portable\profile\user-compo
     <ClInclude Include="miniz_config.h" />
     <ClInclude Include="Import.h" />
     <ClInclude Include="ImportCore.h" />
-    <ClInclude Include="RecordedPlays.h" />
+    <ClInclude Include="ImportedPlays.h" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\foobar2000-SDK\foobar2000\helpers\foobar2000_sdk_helpers.vcxproj">

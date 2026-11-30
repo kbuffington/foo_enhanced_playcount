@@ -228,6 +228,28 @@ static void test_normalize_match_text() {
 	CHECK(normalizeMatchText("") == "");
 }
 
+typedef std::vector<int64_t> Times;
+
+static void test_merge_recorded_plays() {
+	using importer::mergeRecordedPlays;
+	// foobar2000 play ~60s into an imported listen of a 300s track: same listen, imported time kept
+	CHECK((mergeRecordedPlays({1000}, {1060}, 300) == Times{1000}));
+	// foobar2000 plays with no imported counterpart are kept
+	CHECK((mergeRecordedPlays({1000}, {1060, 5000}, 300) == Times{1000, 5000}));
+	// each imported listen absorbs at most one foobar2000 play
+	CHECK((mergeRecordedPlays({1000}, {1010, 1020}, 300) == Times{1000, 1020}));
+	// foobar2000 play stamped just before the listen's start (older plays) still merges
+	CHECK((mergeRecordedPlays({1000}, {950}, 300) == Times{1000}));
+	// near-duplicate imported plays (same listen from two sources, 1s apart) count once
+	CHECK((mergeRecordedPlays({1000, 1001}, {}, 300) == Times{1001}));
+	// genuine back-to-back plays of a short track are both kept
+	CHECK((mergeRecordedPlays({1000, 1045}, {}, 45) == Times{1000, 1045}));
+	// only one source
+	CHECK((mergeRecordedPlays({}, {300, 100}, 200) == Times{100, 300}));
+	CHECK((mergeRecordedPlays({200}, {}, 200) == Times{200}));
+	CHECK(mergeRecordedPlays({}, {}, 200).empty());
+}
+
 static void test_merge_times() {
 	std::vector<int64_t> existing = {100, 300};
 	CHECK(importer::mergeTimes(existing, {300, 200, 200, 400}) == 2);
@@ -252,6 +274,7 @@ int main() {
 	test_librefm_no_header();
 	test_normalize_match_text();
 	test_merge_times();
+	test_merge_recorded_plays();
 
 	std::printf("%d checks, %d failures\n", g_checks, g_failures);
 	return g_failures ? 1 : 0;

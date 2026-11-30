@@ -58,7 +58,7 @@
     <ClCompile Include="ImportCore.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="RecordedPlays.cpp">
+    <ClCompile Include="ImportedPlays.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="fields.cpp">
@@ -117,7 +117,7 @@
     <ClInclude Include="ImportCore.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="RecordedPlays.h">
+    <ClInclude Include="ImportedPlays.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="artistTimes.h">

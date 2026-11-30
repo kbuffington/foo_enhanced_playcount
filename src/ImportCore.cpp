@@ -296,6 +296,14 @@ namespace {
 		return lowerAscii(out);
 	}
 
+	std::vector<int64_t> mergeRecordedPlays(const std::vector<int64_t> &importedPlays,
+		const std::vector<int64_t> &foobarPlays, int64_t durationSeconds)
+	{
+		// Imported plays are start times, like de-offset last.fm scrobbles, so they take the
+		// scrobble side of the export's merge.
+		return exporter::collectPlays(foobarPlays, importedPlays, true, true, durationSeconds, exporter::DateRange());
+	}
+
 	size_t mergeTimes(std::vector<int64_t> &existing, std::vector<int64_t> incoming) {
 		std::sort(incoming.begin(), incoming.end());
 		incoming.erase(std::unique(incoming.begin(), incoming.end()), incoming.end());

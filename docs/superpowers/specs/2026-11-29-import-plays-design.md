@@ -136,3 +136,24 @@ After an import, `dispatch_refresh` is sent for the recorded index's changed has
 - Unit: merge/dedupe of recorded plays; name-key normalization.
 - Manual: export → import with Replace → `%recorded_play_count%` matches exported counts; then a
   real ListenBrainz export; re-import is a no-op (0 added).
+
+## Revision (2026-11-29): imported vs recorded plays
+
+Imported files are of unknown provenance (our own export, ListenBrainz with last.fm imports,
+third-party tools), while foobar2000's own plays are first-party. So foobar2000 plays stay
+**inviolate and stored separately**, and merging happens only when fields are read:
+
+- Storage is renamed to **imported plays** (`ImportedPlays.{h,cpp}`,
+  `guid_foo_enhanced_playcount_imported_index` — same GUID value as before). It holds only
+  imported listens; "Replace existing imported plays" clears only these. There is no "keep
+  foobar2000 plays" option: foobar2000 plays are never touched by imports.
+- `%imported_play_count%`, `%imported_played_times%`, `%imported_played_times_js%`,
+  `%imported_first_played%`, `%imported_last_played%`: imported plays as stored (deduplicated only
+  to the second within themselves) — for verifying imports.
+- `%recorded_*%` (same five variants): the merged view, `importer::mergeRecordedPlays()` =
+  `exporter::collectPlays()` with imported plays on the scrobble side: near-duplicate imported plays
+  (<= 61s apart and closer than the track length) collapse to the latest; a foobar2000 play from
+  60s before an imported play to track length + 60s after it is that listen (imported start time
+  kept, each absorbs at most one foobar2000 play); corrupt foobar2000 times are dropped. Track
+  length comes from the handle.
+- last.fm scrobbles are not part of the recorded view.
