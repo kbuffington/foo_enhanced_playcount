@@ -250,6 +250,9 @@ namespace {
 					case ExportFormat::LibreFm:
 						writeLibreFm(out, tracks, listens);
 						break;
+					case ExportFormat::ListenBrainzJsonl:
+						writeListenBrainz(out, tracks, listens, m_options.includeMediaPlayer);
+						break;
 					}
 				}
 				catch (...) {
@@ -280,8 +283,8 @@ namespace {
 
 	void RunExport(const ExportOptions &options, HWND parent) {
 		try {
-			metadb_handle_list items;
-			library_manager::get()->get_all_items(items);
+			metadb_handle_list items = options.items;
+			if (items.get_count() == 0) library_manager::get()->get_all_items(items);
 
 			service_ptr_t<threaded_process_callback> cb = new service_impl_t<export_task>(options, items);
 			threaded_process::get()->run_modeless(cb,

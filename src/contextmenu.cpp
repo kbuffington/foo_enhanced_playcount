@@ -1,6 +1,9 @@
 #include "stdafx.h"
 #include "PlaycountConfig.h"
 #include "PlayedTimes.h"
+#ifdef _DEBUG
+#include "Export.h"
+#endif
 
 using namespace foo_enhanced_playcount;
 
@@ -16,12 +19,34 @@ static contextmenu_group_popup_factory g_mygroup(context_menu_guid, contextmenu_
 
 PlaycountConfig const& cfg{ Config };
 
+#ifdef _DEBUG
+// Debug-only: export the stored last.fm scrobbles of the selected tracks as ListenBrainz JSONL.
+static void ExportLastfmScrobbles(metadb_handle_list_cref items) {
+	if (items.get_count() == 0) return;
+	ExportOptions options;
+	options.includeFoobar = false;
+	options.includeLastfm = true;
+	options.format = exporter::ExportFormat::ListenBrainzJsonl;
+	options.items = items;
+	pfc::string8 path = "lastfm-scrobbles.jsonl";
+	if (!uGetOpenFileName(core_api::get_main_window(), "ListenBrainz JSON Lines (*.jsonl)|*.jsonl|All files|*.*",
+			0, "jsonl", "Export last.fm scrobbles", nullptr, path, TRUE)) {
+		return;
+	}
+	options.path = path;
+	RunExport(options, core_api::get_main_window());
+}
+#endif
+
 // Simple context menu item class.
 class myitem : public contextmenu_item_simple {
 public:
 	enum {
 		cmd_clear_lastfm = 0,
 		cmd_get_scrobbles,
+#ifdef _DEBUG
+		cmd_debug_export_lastfm,	// debug builds only
+#endif
 		cmd_total
 	};
 	GUID get_parent() {return context_menu_guid;}
@@ -30,6 +55,9 @@ public:
 		switch(p_index) {
 			case cmd_clear_lastfm: p_out = "Clear saved last.fm plays"; break;
 			case cmd_get_scrobbles: p_out = "Get last.fm scrobbles"; break;
+#ifdef _DEBUG
+			case cmd_debug_export_lastfm: p_out = "Export last.fm scrobbles (debug)"; break;
+#endif
 			default: uBugCheck(); // should never happen unless somebody called us with invalid parameters - bail
 		}
 	}
@@ -50,6 +78,11 @@ public:
 			case cmd_get_scrobbles:
 				GetLastfmScrobblesThreaded(p_data, true);
 				break;
+#ifdef _DEBUG
+			case cmd_debug_export_lastfm:
+				ExportLastfmScrobbles(p_data);
+				break;
+#endif
 			default:
 				uBugCheck();
 		}
@@ -59,11 +92,18 @@ public:
 		// These GUIDs identify our context menu items.
 		static const GUID guid_reset = { 0xac78cb04, 0x1f14, 0x4fcf,{ 0x83, 0xeb, 0x88, 0xb1, 0x9b, 0x3c, 0xe2, 0x31 } };
 		static const GUID guid_get_scrobbles = { 0xa3c55d95, 0x64f9, 0x4349,{ 0xa1, 0x2f, 0x62, 0xea, 0x7f, 0xb4, 0x81, 0x2a } };
+#ifdef _DEBUG
+		// {19C4C2EE-7B2E-48E2-B552-F1B817F8359F}
+		static const GUID guid_debug_export_lastfm = { 0x19c4c2ee, 0x7b2e, 0x48e2,{ 0xb5, 0x52, 0xf1, 0xb8, 0x17, 0xf8, 0x35, 0x9f } };
+#endif
 
 
 		switch(p_index) {
 			case cmd_clear_lastfm: return guid_reset;
 			case cmd_get_scrobbles: return guid_get_scrobbles;
+#ifdef _DEBUG
+			case cmd_debug_export_lastfm: return guid_debug_export_lastfm;
+#endif
 			default: uBugCheck(); // should never happen unless somebody called us with invalid parameters - bail
 		}
 
@@ -76,6 +116,11 @@ public:
 			case cmd_get_scrobbles:
 				p_out = "Pulls list of scrobbles from Last.fm for up to 50 tracks.";
 				return true;
+#ifdef _DEBUG
+			case cmd_debug_export_lastfm:
+				p_out = "Debug build only: exports the selected tracks' stored last.fm scrobbles as ListenBrainz-format JSONL.";
+				return true;
+#endif
 			default:
 				uBugCheck(); // should never happen unless somebody called us with invalid parameters - bail
 		}

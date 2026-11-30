@@ -15,7 +15,11 @@ namespace exporter {
 		ListenBrainzZip = 0,	// ListenBrainz export archive (listens/YYYY/M.jsonl)
 		PanoScrobbler = 1,		// Pano Scrobbler JSONL, accepted by ListenBrainz's Pano Scrobbler importer
 		LibreFm = 2,			// Libre.fm CSV export layout
+		// Not user-selectable (beyond kExportFormatCount): plain JSONL of ListenBrainz listen
+		// objects, used by the debug-only "Export last.fm scrobbles" context menu command.
+		ListenBrainzJsonl = 3,
 	};
+	// Number of user-selectable formats (dropdown entries / valid persisted values).
 	constexpr uint32_t kExportFormatCount = 3;
 
 	// Slack, in seconds, on both sides of the track's play window when deciding if a foobar

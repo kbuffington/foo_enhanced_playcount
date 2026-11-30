@@ -10,6 +10,7 @@ namespace foo_enhanced_playcount {
 		bool includeMediaPlayer = false;	// ListenBrainz zip / Pano Scrobbler only
 		exporter::DateRange range;		// Unix seconds, inclusive
 		pfc::string8 path;				// UTF-8 output path
+		metadb_handle_list items;		// tracks to export; empty = the whole media library
 	};
 
 	// Converts a local calendar date to Unix seconds at 00:00:00 (or 23:59:59 if endOfDay).
