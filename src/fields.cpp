@@ -8,6 +8,7 @@
 #include "ImportCore.h"
 #include "ExportCore.h"
 #include <cmath>
+#include <map>
 
 using namespace foo_enhanced_playcount;
 
@@ -494,12 +495,20 @@ namespace enhanced_playcount_fields {
 		void workThisIndex(GUID const& whichID, double priorityBase, metadb_handle_list_cref p_tracks, track_property_callback& p_out) {
 			auto client = clientByGUID(whichID);
 			pfc::avltree_t<metadb_index_hash> hashes;
+			std::map<metadb_index_hash, metadb_handle_ptr> handleOf;	// one track per record, for its length
 			const size_t trackCount = p_tracks.get_count();
 			for (size_t trackWalk = 0; trackWalk < trackCount; ++trackWalk) {
 				metadb_index_hash hash;
 				if (client->hashHandle(p_tracks[trackWalk], hash)) {
 					hashes += hash;
+					handleOf.emplace(hash, p_tracks[trackWalk]);
 				}
+			}
+
+			// Merged recorded plays (imported + foobar2000, deduplicated), like %recorded_play_count%
+			uint64_t recorded_playcount = 0;
+			for (const auto &entry : handleOf) {
+				recorded_playcount += recorded_plays_get(entry.second.get_ptr(), entry.first).size();
 			}
 
 			uint64_t lastfm_playcount = 0;
@@ -556,6 +565,7 @@ namespace enhanced_playcount_fields {
 			}
 
 			p_out.set_property(strPropertiesGroup, priorityBase + 0, PFC_string_formatter() << "Scrobbled", PFC_string_formatter() << lastfm_playcount << " times");
+			p_out.set_property(strPropertiesGroup, priorityBase + 0.5, PFC_string_formatter() << "Recorded", PFC_string_formatter() << recorded_playcount << " times");
 			p_out.set_property(strPropertiesGroup, priorityBase + 1, PFC_string_formatter() << "First scrobble", first_scrobble_str);
 			p_out.set_property(strPropertiesGroup, priorityBase + 2, PFC_string_formatter() << "Last scrobble", last_scrobble_str);
 			if (scrobble_times.length() > 0) {
