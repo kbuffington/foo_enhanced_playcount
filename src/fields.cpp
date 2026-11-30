@@ -550,7 +550,7 @@ namespace enhanced_playcount_fields {
 							if (rec.lastfmPlaytimes.front() < first_scrobble) {
 								first_scrobble = rec.lastfmPlaytimes.front();
 							}
-							if (rec.lastfmPlaytimes.front() > last_scrobble) {
+							if (rec.lastfmPlaytimes.back() > last_scrobble) {
 								last_scrobble = rec.lastfmPlaytimes.back();
 							}
 						}
@@ -560,9 +560,14 @@ namespace enhanced_playcount_fields {
 				}
 
 
+				// Stored scrobbles are last.fm's start time + 61s (to line up with foobar2000's play
+				// times, see lastfm.cpp); the Properties dialog shows last.fm's actual times instead.
+				const t_filetimestamp storedOffset = 61 * filetimestamp_1second_increment;
 				if (count == 1) {
 					if (first_record.numLastfmPlays > 0) {
-						scrobble_times = getPlayTimesStr(first_record.lastfmPlaytimes, true, false, true).c_str();
+						std::vector<t_filetimestamp> actual(first_record.lastfmPlaytimes);
+						for (auto &t : actual) t -= storedOffset;
+						scrobble_times = getPlayTimesStr(actual, true, false, true).c_str();
 #define MAX_PROPERTY_LENGTH 500
 						if (scrobble_times.get_length() > MAX_PROPERTY_LENGTH) {
 							scrobble_times.truncate(MAX_PROPERTY_LENGTH);
@@ -574,16 +579,19 @@ namespace enhanced_playcount_fields {
 					}
 				}
 				if (first_scrobble != 0) {
-					first_scrobble_str = foobar2000_io::format_filetimestamp(first_scrobble);
-					last_scrobble_str = foobar2000_io::format_filetimestamp(last_scrobble);
+					first_scrobble_str = foobar2000_io::format_filetimestamp(first_scrobble - storedOffset);
+					last_scrobble_str = foobar2000_io::format_filetimestamp(last_scrobble - storedOffset);
 				}
 			}
 
-			p_out.set_property(strPropertiesGroup, priorityBase + 0, PFC_string_formatter() << "Scrobbled", PFC_string_formatter() << lastfm_playcount << " times");
-			p_out.set_property(strPropertiesGroup, priorityBase + 1, PFC_string_formatter() << "First scrobble", first_scrobble_str);
-			p_out.set_property(strPropertiesGroup, priorityBase + 2, PFC_string_formatter() << "Last scrobble", last_scrobble_str);
-			if (scrobble_times.length() > 0) {
-				p_out.set_property(strPropertiesGroup, priorityBase + 3, PFC_string_formatter() << "Last.fm scrobbles", scrobble_times);
+			// last.fm lines only when the selection has saved scrobbles
+			if (lastfm_playcount > 0) {
+				p_out.set_property(strPropertiesGroup, priorityBase + 0, PFC_string_formatter() << "Scrobbled", PFC_string_formatter() << lastfm_playcount << " times");
+				p_out.set_property(strPropertiesGroup, priorityBase + 1, PFC_string_formatter() << "First scrobble", first_scrobble_str);
+				p_out.set_property(strPropertiesGroup, priorityBase + 2, PFC_string_formatter() << "Last scrobble", last_scrobble_str);
+				if (scrobble_times.length() > 0) {
+					p_out.set_property(strPropertiesGroup, priorityBase + 3, PFC_string_formatter() << "Last.fm scrobbles", scrobble_times);
+				}
 			}
 			if (recorded_times.length() > 0) {
 				if (recorded_times.get_length() > MAX_PROPERTY_LENGTH) {
