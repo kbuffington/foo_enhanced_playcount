@@ -584,9 +584,9 @@ namespace enhanced_playcount_fields {
 				}
 			}
 
-			// last.fm lines only when the selection has saved scrobbles
+			// Scrobble count always (0 is informative); the other last.fm lines only when there are scrobbles
+			p_out.set_property(strPropertiesGroup, priorityBase + 0, PFC_string_formatter() << "Scrobbled", PFC_string_formatter() << lastfm_playcount << " times");
 			if (lastfm_playcount > 0) {
-				p_out.set_property(strPropertiesGroup, priorityBase + 0, PFC_string_formatter() << "Scrobbled", PFC_string_formatter() << lastfm_playcount << " times");
 				p_out.set_property(strPropertiesGroup, priorityBase + 1, PFC_string_formatter() << "First scrobble", first_scrobble_str);
 				p_out.set_property(strPropertiesGroup, priorityBase + 2, PFC_string_formatter() << "Last scrobble", last_scrobble_str);
 				if (scrobble_times.length() > 0) {
