@@ -487,6 +487,13 @@ namespace enhanced_playcount_fields {
 		return str;
 	}
 
+	// "1 time", "7 times" for the Properties dialog's counts
+	static pfc::string8 timesText(uint64_t count) {
+		pfc::string8 out;
+		out << count << (count == 1 ? " time" : " times");
+		return out;
+	}
+
 	static const char strPropertiesGroup[] = "Enhanced Playback Statistics (Last.fm scrobble data)";
 
 	// This class provides our information for the properties dialog
@@ -589,7 +596,7 @@ namespace enhanced_playcount_fields {
 			}
 
 			// Recorded lines first: count always, first/last only when there are plays
-			p_out.set_property(strPropertiesGroup, priorityBase - 4, PFC_string_formatter() << "Recorded playcount", PFC_string_formatter() << recorded_playcount);
+			p_out.set_property(strPropertiesGroup, priorityBase - 4, PFC_string_formatter() << "Recorded playcount", timesText(recorded_playcount));
 			if (recorded_playcount > 0) {
 				p_out.set_property(strPropertiesGroup, priorityBase - 3, PFC_string_formatter() << "First recorded",
 					foobar2000_io::format_filetimestamp(pfc::fileTimeUtoW((uint64_t)first_recorded)));
@@ -605,7 +612,7 @@ namespace enhanced_playcount_fields {
 			}
 
 			// Scrobble count always (0 is informative); the other last.fm lines only when there are scrobbles
-			p_out.set_property(strPropertiesGroup, priorityBase + 0, PFC_string_formatter() << "Scrobbled", PFC_string_formatter() << lastfm_playcount << " times");
+			p_out.set_property(strPropertiesGroup, priorityBase + 0, PFC_string_formatter() << "Scrobbled", timesText(lastfm_playcount));
 			if (lastfm_playcount > 0) {
 				p_out.set_property(strPropertiesGroup, priorityBase + 1, PFC_string_formatter() << "First scrobble", first_scrobble_str);
 				p_out.set_property(strPropertiesGroup, priorityBase + 2, PFC_string_formatter() << "Last scrobble", last_scrobble_str);
