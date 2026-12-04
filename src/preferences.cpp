@@ -197,13 +197,18 @@ void PlaycountPreferencesDialog::OnApiKeyChange(UINT uNotifyCode, int nID, CWind
 	OnChanged();
 }
 
-// "Retrieve Last.fm Scrobbles" can only be used with an API key (whitespace doesn't count).
+// The last.fm options can only be used with an API key (whitespace doesn't count). Field mappings
+// stay enabled: imports and exports use them too.
 void PlaycountPreferencesDialog::UpdateLastfmEnabled()
 {
 	pfc::string8 key;
 	uGetDlgItemText(m_hWnd, IDC_EPC_LASTFM_APIKEY, key);
 	const bool hasKey = std::string(key.c_str()).find_first_not_of(" \t\r\n") != std::string::npos;
-	GetDlgItem(IDC_ENABLE_LASTFM_PLAYCOUNTS).EnableWindow(hasKey);
+	for (int id : { IDC_ENABLE_LASTFM_PLAYCOUNTS, IDC_EPC_LASTFM_NAME, IDC_AUTO_PULL_SCROBBLES,
+			IDC_LAST_PULL_DATE, IDC_RESET_BUTTON, IDC_COMPARE_ALBUM_FIELDS, IDC_INCREMENT_WITH_PLAYCOUNT,
+			IDC_REMOVE_DUPLICATE_SCROBBLES, IDC_DELAY_PULLING_SCROBBLES }) {
+		GetDlgItem(id).EnableWindow(hasKey);
+	}
 }
 
 t_uint32 PlaycountPreferencesDialog::get_state()
