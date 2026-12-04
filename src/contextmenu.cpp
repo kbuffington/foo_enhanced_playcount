@@ -68,7 +68,7 @@ public:
 		PFC_ASSERT(p_index >= 0 && p_index<get_num_items());
 		get_item_name(p_index, p_out);
 		if (p_index == cmd_get_scrobbles && 
-				(!cfg.EnableLastfmPlaycounts || !strcmp(DefaultLastfmUsername, cfg.LastfmUsername))) {
+				!cfg.LastfmAvailable()) {	// enabled, username and an API key
 			p_displayflags = FLAG_DISABLED_GRAYED;
 		}
 		return true;
@@ -126,7 +126,7 @@ public:
 				p_out = "Clears all recorded last.fm plays for selected tracks.";
 				return true;
 			case cmd_get_scrobbles:
-				p_out = "Pulls list of scrobbles from Last.fm for up to 50 tracks.";
+				p_out = "Pulls list of scrobbles from Last.fm for up to 50 tracks. Requires your own last.fm API key in the preferences.";
 				return true;
 #ifdef _DEBUG
 			case cmd_debug_export_lastfm:

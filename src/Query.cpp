@@ -4,13 +4,11 @@
 #include "LruCache.cpp"
 #include "PlaycountConfig.h"
 
-static const pfc::string8 lastfmApiKey = "a1685abe5265b93cf2be4a70d181bf6b";
-
 // by artist
-// http://ws.audioscrobbler.com/2.0/?method=user.getartisttracks&user=MordredKLB&artist=metallica&api_key=a1685abe5265b93cf2be4a70d181bf6b&format=json
+// http://ws.audioscrobbler.com/2.0/?method=user.getartisttracks&user=<user>&artist=metallica&api_key=<api key>&format=json
 
 // by song
-// http://ws.audioscrobbler.com/2.0/?method=user.getTrackScrobbles&username=MordredKLB&artist=metallica&track=whiplash&api_key=a1685abe5265b93cf2be4a70d181bf6b&format=json
+// http://ws.audioscrobbler.com/2.0/?method=user.getTrackScrobbles&username=<user>&artist=metallica&track=whiplash&api_key=<api key>&format=json
 
 static const char lastfmApiBase[] = "http://ws.audioscrobbler.com/2.0/?method=";
 
@@ -72,8 +70,9 @@ void Query::add_param(const char* param, t_filetimestamp value) {
 	add_param(param, str);
 }
 
+// The user's own key from the preferences (callers only query when config.LastfmAvailable()).
 void Query::add_apikey() {
-	add_param("api_key", lastfmApiKey);
+	add_param("api_key", config.LastfmApiKey);
 }
 
 pfc::string8 Query::url_encode(pfc::string8 in) {
@@ -95,6 +94,18 @@ int hashCode(std::string text) {
 		hash = (31 * hash) + (character);
 	}
 	return hash;
+}
+
+// The URL with the api_key value masked, for console logging (the key is the user's own).
+static pfc::string8 redactedUrl(const pfc::string8 &url) {
+	std::string s(url.c_str());
+	const size_t at = s.find("api_key=");
+	if (at != std::string::npos) {
+		const size_t start = at + strlen("api_key=");
+		const size_t end = s.find('&', start);
+		s.replace(start, (end == std::string::npos ? s.size() : end) - start, "<api key>");
+	}
+	return s.c_str();
 }
 
 pfc::string8 Query::perform(metadb_index_hash hash, abort_callback &callback) {
@@ -119,7 +130,7 @@ pfc::string8 Query::perform(metadb_index_hash hash, abort_callback &callback) {
 		auto request = http->create_request("GET");
 		request->add_header("User-Agent", COMPONENT_NAME "/" COMPONENT_VERSION);
 
-		FB2K_console_formatter() << "Querying last.fm: " << url;
+		FB2K_console_formatter() << "Querying last.fm: " << redactedUrl(url);
 		file::ptr response;
 		pfc::string8 buf;
 		try {
@@ -138,7 +149,7 @@ pfc::string8 Query::perform(metadb_index_hash hash, abort_callback &callback) {
 		}
 	} else {
 #ifdef DEBUG
-		FB2K_console_formatter() << "Cache hit for: " << url;
+		FB2K_console_formatter() << "Cache hit for: " << redactedUrl(url);
 #endif	
 		pageCache.set(hashCode(url.get_ptr()), cacheVal);
 	}

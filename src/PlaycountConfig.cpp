@@ -61,6 +61,7 @@ void PlaycountConfig::get_data_raw(stream_writer* p_stream, abort_callback& p_ab
 	p_stream->write_lendian_t(UnusedBool4, p_abort);
 	p_stream->write_lendian_t(ExportFormat, p_abort);
 	p_stream->write_lendian_t(ImportFormat, p_abort);
+	p_stream->write_string(LastfmApiKey, p_abort);
 }
 
 // Reads data from config file and sets in cfg_var object
@@ -124,6 +125,18 @@ void SetData(PlaycountConfig& cfg, stream_reader* p_stream, abort_callback& p_ab
 		};
 		readOptionalFormat(cfg.ExportFormat);
 		readOptionalFormat(cfg.ImportFormat);
+		cfg.LastfmApiKey = "";
+		if (more) {
+			try {
+				p_stream->read_string(cfg.LastfmApiKey, p_abort);
+			}
+			catch (exception_aborted const &) {
+				throw;
+			}
+			catch (std::exception const &) {
+				cfg.LastfmApiKey = "";	// saved by a version without this field
+			}
+		}
 	}
 	if (cfg.earliestScrobbleChecked == 0) {
 		cfg.earliestScrobbleChecked = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now()); // set to current time

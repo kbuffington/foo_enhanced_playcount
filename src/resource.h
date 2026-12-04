@@ -30,6 +30,7 @@
 #define IDC_IMPORT_BROWSE               1036
 #define IDC_IMPORT_REPLACE              1037
 #define IDC_IMPORT_BUTTON               1038
+#define IDC_EPC_LASTFM_APIKEY           1039
 
 // Next default values for new objects
 //
@@ -37,7 +38,7 @@
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_NEXT_RESOURCE_VALUE        151
 #define _APS_NEXT_COMMAND_VALUE         40001
-#define _APS_NEXT_CONTROL_VALUE         1039
+#define _APS_NEXT_CONTROL_VALUE         1040
 #define _APS_NEXT_SYMED_VALUE           101
 #endif
 #endif

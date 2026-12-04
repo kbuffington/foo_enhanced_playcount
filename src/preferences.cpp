@@ -43,6 +43,7 @@ public:
 		COMMAND_HANDLER_EX(IDC_REMOVE_DUPLICATE_SCROBBLES, BN_CLICKED, OnEditChange)
 		COMMAND_HANDLER_EX(IDC_DELAY_PULLING_SCROBBLES, BN_CLICKED, OnEditChange)
 		COMMAND_HANDLER_EX(IDC_EPC_LASTFM_NAME, EN_CHANGE, OnEditChange)
+		COMMAND_HANDLER_EX(IDC_EPC_LASTFM_APIKEY, EN_CHANGE, OnEditChange)
 		COMMAND_HANDLER_EX(IDC_EPC_ARTIST_STRING, EN_CHANGE, OnEditChange)
 		COMMAND_HANDLER_EX(IDC_EPC_ALBUM_STRING, EN_CHANGE, OnEditChange)
 		COMMAND_HANDLER_EX(IDC_EPC_TITLE_STRING, EN_CHANGE, OnEditChange)
@@ -64,7 +65,7 @@ private:
 	preferences_page_callback::ptr const callback_;
 	PlaycountConfig& config_;
 	BindingCollection bindings_;
-	CToolTipCtrl tooltips[6];
+	CToolTipCtrl tooltips[7];
 	Query *prefQ = new Query("fake");	// used for setting underlying cache
 };
 
@@ -77,6 +78,7 @@ BOOL PlaycountPreferencesDialog::OnInitDialog(CWindow /*wndFocus*/, LPARAM /*lIn
 	bindings_.Bind(config_.RemoveDuplicateLastfmScrobbles, m_hWnd, IDC_REMOVE_DUPLICATE_SCROBBLES);
 	bindings_.Bind(config_.delayScrobbleRetrieval, m_hWnd, IDC_DELAY_PULLING_SCROBBLES);
 	bindings_.Bind(config_.LastfmUsername, m_hWnd, IDC_EPC_LASTFM_NAME);
+	bindings_.Bind(config_.LastfmApiKey, m_hWnd, IDC_EPC_LASTFM_APIKEY);
 	bindings_.Bind(config_.ArtistTfString, m_hWnd, IDC_EPC_ARTIST_STRING);
 	bindings_.Bind(config_.AlbumTfString, m_hWnd, IDC_EPC_ALBUM_STRING);
 	bindings_.Bind(config_.TitleTfString, m_hWnd, IDC_EPC_TITLE_STRING);
@@ -98,7 +100,15 @@ BOOL PlaycountPreferencesDialog::OnInitDialog(CWindow /*wndFocus*/, LPARAM /*lIn
 		L"Last.fm has a tendency to record scrobbles as belonging to the wrong album title, or "
 		L"appending \"(Disc 1)\" to the album title which will break the comparison check. It "
 		L"is HIGHLY recommended that you use the foo_scrobble component instead of foo_audioscrobbler."
-		L"\n\nRequires a valid last.fm username be set below."
+		L"\n\nRequires a valid last.fm username and your own last.fm API key to be set below."
+	);
+	CreateTooltip(tooltips[6], m_hWnd, IDC_EPC_LASTFM_APIKEY,
+		L"Last.fm API key",
+		L"\nLast.fm no longer answers requests from this component's former built-in key, so "
+		L"scrobbles can only be retrieved with your own API key. Last.fm currently requires a "
+		L"pro-licensed key for this; create one from your last.fm account's API settings and "
+		L"paste it here.\n\n"
+		L"Leave this empty to stop all requests to last.fm. Scrobbles already saved are kept."
 	);
 	CreateTooltip(tooltips[1], m_hWnd, IDC_COMPARE_ALBUM_FIELDS,
 		L"Compare Album field when retrieving scrobbles",
@@ -193,6 +203,7 @@ void PlaycountPreferencesDialog::reset()
 	CheckDlgButton(IDC_DELAY_PULLING_SCROBBLES, BST_CHECKED);
 	CheckDlgButton(IDC_AUTO_PULL_SCROBBLES, BST_CHECKED);
 	uSetDlgItemText(m_hWnd, IDC_EPC_LASTFM_NAME, DefaultLastfmUsername);
+	uSetDlgItemText(m_hWnd, IDC_EPC_LASTFM_APIKEY, "");
 	uSetDlgItemText(m_hWnd, IDC_EPC_ARTIST_STRING, DefaultArtistTfString);
 	uSetDlgItemText(m_hWnd, IDC_EPC_ALBUM_STRING, DefaultAlbumTfString);
 	uSetDlgItemText(m_hWnd, IDC_EPC_TITLE_STRING, DefaultTitleTfString);
@@ -231,6 +242,18 @@ void PlaycountPreferencesDialog::apply()
 	}
 
 	bindings_.FlowToVar();
+	{
+		// Keys are often pasted with surrounding whitespace
+		std::string key(config_.LastfmApiKey.c_str());
+		const size_t b = key.find_first_not_of(" \t\r\n");
+		const size_t e = key.find_last_not_of(" \t\r\n");
+		key = b == std::string::npos ? std::string() : key.substr(b, e - b + 1);
+		if (key != config_.LastfmApiKey.c_str()) {
+			config_.LastfmApiKey = key.c_str();
+			uSetDlgItemText(m_hWnd, IDC_EPC_LASTFM_APIKEY, config_.LastfmApiKey);
+			bindings_.FlowToControl();
+		}
+	}
 
 	// Cache size used to be an option, now pinning at 50. Will be removed shortly
 	prefQ->setCacheSize(50);

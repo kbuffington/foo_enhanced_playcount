@@ -23,7 +23,7 @@ int unsortedRemoveDuplicates(std::vector<scrobbleData>& scrobbles);
 
 Lastfm::Lastfm(metadb_index_hash hashVal, string8 trackartist, string8 trackalbum, string8 tracktitle) {
 	user = config.LastfmUsername;
-	if (strcmp(DefaultLastfmUsername, user)) {
+	if (config.LastfmAvailable()) {	// enabled, username and the user's own API key
 		hash = hashVal;
 		artist << trackartist;
 		album << trackalbum;

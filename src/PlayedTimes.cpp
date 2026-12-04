@@ -255,7 +255,7 @@ namespace foo_enhanced_playcount
 		updateRecentScrobbles(const bool pullNew, metadb_handle_list_cref library) : newScrobbles(pullNew), allLibraryItems(library) {}
 
 		void run() override {
-			if (Config.EnableLastfmPlaycounts) {
+			if (Config.LastfmAvailable()) {
 				pullingRecentScrobbles = true;
 				Lastfm *lfm = new Lastfm();
 				std::vector<scrobbleData> scrobble_vec =
@@ -355,7 +355,7 @@ namespace foo_enhanced_playcount
 		file_info_impl info;
 		pfc::string_formatter artist, title, album = "";
 
-		if (config.EnableLastfmPlaycounts && p_item->get_info(info)) {
+		if (config.LastfmAvailable() && p_item->get_info(info)) {
 			if (artist_script.is_empty()) {
 				static_api_ptr_t<titleformat_compiler>()->compile_safe_ex(artist_script, config.ArtistTfString);
 			}
@@ -699,12 +699,12 @@ namespace foo_enhanced_playcount
 	public:
 		void on_playback_new_track(metadb_handle_ptr metadb) {
 			m_elapsed = 0;
-			if (config.EnableLastfmPlaycounts && !config.delayScrobbleRetrieval) {
+			if (config.LastfmAvailable() && !config.delayScrobbleRetrieval) {
 				pull_scrobbles(metadb);
 			}
 			tracksSinceScrobblePull++;
 			tracksSinceNewScrobblePull++;
-			if (config.EnableLastfmPlaycounts && config.autoPullScrobbles && !pullingRecentScrobbles) {
+			if (config.LastfmAvailable() && config.autoPullScrobbles && !pullingRecentScrobbles) {
 				if (tracksSinceScrobblePull >= 12) {
 					updateRecentScrobblesThreaded(false);
 					tracksSinceScrobblePull = 0;
@@ -734,7 +734,7 @@ namespace foo_enhanced_playcount
 					setRecord(hash, record);
 				}
 
-				if (config.EnableLastfmPlaycounts && config.delayScrobbleRetrieval) {
+				if (config.LastfmAvailable() && config.delayScrobbleRetrieval) {
 					pull_scrobbles(metadb);
 				}
 			}

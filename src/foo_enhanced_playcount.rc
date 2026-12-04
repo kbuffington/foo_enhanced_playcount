@@ -59,6 +59,8 @@ BEGIN
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,21,18,97,8
     RTEXT           "Last.fm Username:",IDC_STATIC,29,36,59,8
     EDITTEXT        IDC_EPC_LASTFM_NAME,91,35,93,12,ES_AUTOHSCROLL
+    RTEXT           "API key:",IDC_STATIC,190,36,30,8
+    EDITTEXT        IDC_EPC_LASTFM_APIKEY,223,35,83,12,ES_AUTOHSCROLL
     CONTROL         "Automatically pull recent scrobbles",IDC_AUTO_PULL_SCROBBLES,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,29,55,162,9
     LTEXT           "Next Legacy Pull from:",IDC_LAST_PULL_DATE,39,70,211,8

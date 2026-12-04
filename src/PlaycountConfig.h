@@ -45,6 +45,15 @@ namespace foo_enhanced_playcount {
 		uint32_t ExportFormat;
 		// Import type, using the same values as ExportFormat. Appended after it, same rules.
 		uint32_t ImportFormat;
+		// The user's own last.fm API key (last.fm now requires a pro-licensed key; the component no
+		// longer ships one). Empty = no last.fm requests are made. Trailing field, same rules.
+		pfc::string8 LastfmApiKey;
+
+		// True when last.fm requests may be made: enabled, a username is set and an API key supplied.
+		bool LastfmAvailable() const {
+			return EnableLastfmPlaycounts && LastfmApiKey.get_length() > 0 &&
+				LastfmUsername.get_length() > 0 && strcmp(LastfmUsername, DefaultLastfmUsername) != 0;
+		}
 
 	private:
 		virtual void get_data_raw(stream_writer* p_stream, abort_callback& p_abort) override;
