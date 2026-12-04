@@ -54,32 +54,32 @@ IDD_PREFERENCES DIALOGEX 0, 0, 332, 288
 STYLE DS_SETFONT | WS_CHILD
 FONT 8, "Microsoft Sans Serif", 400, 0, 0x0
 BEGIN
-    GROUPBOX        "",IDC_STATIC,16,18,299,210,WS_CLIPSIBLINGS
+    LTEXT           "Last.fm API key:",IDC_STATIC,16,10,58,8
+    EDITTEXT        IDC_EPC_LASTFM_APIKEY,76,8,239,12,ES_AUTOHSCROLL
+    GROUPBOX        "",IDC_STATIC,16,38,299,210,WS_CLIPSIBLINGS
     CONTROL         "Retrieve Last.fm Scrobbles",IDC_ENABLE_LASTFM_PLAYCOUNTS,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,21,18,97,8
-    RTEXT           "Last.fm Username:",IDC_STATIC,29,36,59,8
-    EDITTEXT        IDC_EPC_LASTFM_NAME,91,35,93,12,ES_AUTOHSCROLL
-    RTEXT           "API key:",IDC_STATIC,190,36,30,8
-    EDITTEXT        IDC_EPC_LASTFM_APIKEY,223,35,83,12,ES_AUTOHSCROLL
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,21,38,97,8
+    RTEXT           "Last.fm Username:",IDC_STATIC,29,56,59,8
+    EDITTEXT        IDC_EPC_LASTFM_NAME,91,55,93,12,ES_AUTOHSCROLL
     CONTROL         "Automatically pull recent scrobbles",IDC_AUTO_PULL_SCROBBLES,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,29,55,162,9
-    LTEXT           "Next Legacy Pull from:",IDC_LAST_PULL_DATE,39,70,211,8
-    PUSHBUTTON      "Reset Pull Date",IDC_RESET_BUTTON,233,65,73,14
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,29,75,162,9
+    LTEXT           "Next Legacy Pull from:",IDC_LAST_PULL_DATE,39,90,211,8
+    PUSHBUTTON      "Reset Pull Date",IDC_RESET_BUTTON,233,85,73,14
     CONTROL         "Compare Album field when retrieving scrobbles",IDC_COMPARE_ALBUM_FIELDS,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,29,87,162,10
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,29,107,162,10
     CONTROL         "Increment Last.fm playcount when %play_count% increments",IDC_INCREMENT_WITH_PLAYCOUNT,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,29,104,206,8
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,29,124,206,8
     CONTROL         "Remove duplicate scrobbles",IDC_REMOVE_DUPLICATE_SCROBBLES,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,29,120,105,10
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,29,140,105,10
     CONTROL         "Wait to retrieve scrobbles",IDC_DELAY_PULLING_SCROBBLES,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,29,137,102,10
-    LTEXT           "Artist:",IDC_STATIC,34,170,41,8
-    EDITTEXT        IDC_EPC_ARTIST_STRING,77,168,219,12,ES_AUTOHSCROLL
-    GROUPBOX        "Field mappings",IDC_STATIC,26,157,281,62
-    LTEXT           "Album:",IDC_STATIC,34,185,41,8
-    EDITTEXT        IDC_EPC_ALBUM_STRING,77,184,219,12,ES_AUTOHSCROLL
-    LTEXT           "Title:",IDC_STATIC,34,202,41,8
-    EDITTEXT        IDC_EPC_TITLE_STRING,77,200,219,12,ES_AUTOHSCROLL
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,29,157,102,10
+    LTEXT           "Artist:",IDC_STATIC,34,190,41,8
+    EDITTEXT        IDC_EPC_ARTIST_STRING,77,188,219,12,ES_AUTOHSCROLL
+    GROUPBOX        "Field mappings",IDC_STATIC,26,177,281,62
+    LTEXT           "Album:",IDC_STATIC,34,205,41,8
+    EDITTEXT        IDC_EPC_ALBUM_STRING,77,204,219,12,ES_AUTOHSCROLL
+    LTEXT           "Title:",IDC_STATIC,34,222,41,8
+    EDITTEXT        IDC_EPC_TITLE_STRING,77,220,219,12,ES_AUTOHSCROLL
 END
 
 IDD_EXPORT_PREFERENCES DIALOGEX 0, 0, 332, 288

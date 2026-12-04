@@ -43,7 +43,7 @@ public:
 		COMMAND_HANDLER_EX(IDC_REMOVE_DUPLICATE_SCROBBLES, BN_CLICKED, OnEditChange)
 		COMMAND_HANDLER_EX(IDC_DELAY_PULLING_SCROBBLES, BN_CLICKED, OnEditChange)
 		COMMAND_HANDLER_EX(IDC_EPC_LASTFM_NAME, EN_CHANGE, OnEditChange)
-		COMMAND_HANDLER_EX(IDC_EPC_LASTFM_APIKEY, EN_CHANGE, OnEditChange)
+		COMMAND_HANDLER_EX(IDC_EPC_LASTFM_APIKEY, EN_CHANGE, OnApiKeyChange)
 		COMMAND_HANDLER_EX(IDC_EPC_ARTIST_STRING, EN_CHANGE, OnEditChange)
 		COMMAND_HANDLER_EX(IDC_EPC_ALBUM_STRING, EN_CHANGE, OnEditChange)
 		COMMAND_HANDLER_EX(IDC_EPC_TITLE_STRING, EN_CHANGE, OnEditChange)
@@ -57,6 +57,8 @@ private:
 	BOOL OnInitDialog(CWindow, LPARAM);
 	void OnEditChange(UINT uNotifyCode, int nID, CWindow wndCtl);
 	void OnClickedResetButton(UINT uNotifyCode, int nID, CWindow wndCtl);
+	void OnApiKeyChange(UINT uNotifyCode, int nID, CWindow wndCtl);
+	void UpdateLastfmEnabled();
 	pfc::string8 GetHistoricalScrobbleText();
 	bool HasChanged() const;
 	void OnChanged();
@@ -85,6 +87,7 @@ BOOL PlaycountPreferencesDialog::OnInitDialog(CWindow /*wndFocus*/, LPARAM /*lIn
 	bindings_.Bind(config_.autoPullScrobbles, m_hWnd, IDC_AUTO_PULL_SCROBBLES);
 	GetDlgItem(IDC_LAST_PULL_DATE).SetWindowTextW(CA2W(GetHistoricalScrobbleText()));
 	bindings_.FlowToControl();
+	UpdateLastfmEnabled();
 
 	CreateTooltip(tooltips[0], m_hWnd, IDC_ENABLE_LASTFM_PLAYCOUNTS,
 		L"Retrieve scrobbles from last.fm",
@@ -188,6 +191,21 @@ void PlaycountPreferencesDialog::OnEditChange(UINT uNotifyCode, int nID, CWindow
 	OnChanged();
 }
 
+void PlaycountPreferencesDialog::OnApiKeyChange(UINT uNotifyCode, int nID, CWindow wndCtl)
+{
+	UpdateLastfmEnabled();
+	OnChanged();
+}
+
+// "Retrieve Last.fm Scrobbles" can only be used with an API key (whitespace doesn't count).
+void PlaycountPreferencesDialog::UpdateLastfmEnabled()
+{
+	pfc::string8 key;
+	uGetDlgItemText(m_hWnd, IDC_EPC_LASTFM_APIKEY, key);
+	const bool hasKey = std::string(key.c_str()).find_first_not_of(" \t\r\n") != std::string::npos;
+	GetDlgItem(IDC_ENABLE_LASTFM_PLAYCOUNTS).EnableWindow(hasKey);
+}
+
 t_uint32 PlaycountPreferencesDialog::get_state()
 {
 	t_uint32 state = preferences_state::resettable;
@@ -204,6 +222,7 @@ void PlaycountPreferencesDialog::reset()
 	CheckDlgButton(IDC_AUTO_PULL_SCROBBLES, BST_CHECKED);
 	uSetDlgItemText(m_hWnd, IDC_EPC_LASTFM_NAME, DefaultLastfmUsername);
 	uSetDlgItemText(m_hWnd, IDC_EPC_LASTFM_APIKEY, "");
+	UpdateLastfmEnabled();
 	uSetDlgItemText(m_hWnd, IDC_EPC_ARTIST_STRING, DefaultArtistTfString);
 	uSetDlgItemText(m_hWnd, IDC_EPC_ALBUM_STRING, DefaultAlbumTfString);
 	uSetDlgItemText(m_hWnd, IDC_EPC_TITLE_STRING, DefaultTitleTfString);
