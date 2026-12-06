@@ -46,6 +46,12 @@ namespace listenbrainz {
 	// Parses {"payload":{"count":N,"listens":[...]}}.
 	ListensPage parseListensPayload(const std::string &json, int64_t nowUnix);
 
+	// The status code of an HTTP status line ("HTTP/1.1 404 Not Found" or "404 Not Found"); 0 if none.
+	int parseHttpStatus(const std::string &statusLine);
+
+	// The message of an API error response ({"code":404,"error":"Cannot find user: x"}); empty if none.
+	std::string parseErrorMessage(const std::string &json);
+
 	// Query parameters of one /listens request; 0 = parameter omitted.
 	struct Request {
 		int64_t minTs = 0;

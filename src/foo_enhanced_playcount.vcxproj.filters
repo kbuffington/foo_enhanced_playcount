@@ -58,6 +58,9 @@
     <ClCompile Include="ImportCore.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="ListenBrainzClient.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="ListenMatcher.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -121,6 +124,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="ImportCore.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="ListenBrainzClient.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="ListenMatcher.h">

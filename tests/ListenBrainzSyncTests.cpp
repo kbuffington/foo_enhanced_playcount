@@ -113,6 +113,19 @@ static void test_query_string() {
 	CHECK(trimUsername("  someone \t") == "someone");
 }
 
+static void test_http_helpers() {
+	CHECK(parseHttpStatus("HTTP/1.1 200 OK") == 200);
+	CHECK(parseHttpStatus("404 Not Found") == 404);
+	CHECK(parseHttpStatus("HTTP/2 429") == 429);
+	CHECK(parseHttpStatus("") == 0);
+	CHECK(parseHttpStatus("HTTP/1.1") == 0);
+	CHECK(parseHttpStatus("OK") == 0);
+	CHECK(parseHttpStatus("2000 x") == 0);
+	CHECK(parseErrorMessage("{\"code\":404,\"error\":\"Cannot find user: x\"}") == "Cannot find user: x");
+	CHECK(parseErrorMessage("<html>") == "");
+	CHECK(parseErrorMessage("{\"code\":500}") == "");
+}
+
 // ---- first sync ----
 
 static void test_first_sync_full_page() {
@@ -307,6 +320,7 @@ int main() {
 	test_parse_payload_empty_and_errors();
 	test_parse_full_page();
 	test_query_string();
+	test_http_helpers();
 	test_first_sync_full_page();
 	test_first_sync_partial_page();
 	test_first_sync_empty_page();

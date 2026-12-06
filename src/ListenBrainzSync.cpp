@@ -75,6 +75,32 @@ namespace {
 		return page;
 	}
 
+	int parseHttpStatus(const std::string &statusLine) {
+		size_t i = 0;
+		if (statusLine.compare(0, 5, "HTTP/") == 0) {
+			i = statusLine.find(' ');
+			if (i == std::string::npos) return 0;
+		}
+		i = statusLine.find_first_not_of(' ', i);
+		if (i == std::string::npos || i + 3 > statusLine.size()) return 0;
+		int code = 0;
+		for (size_t k = i; k < i + 3; k++) {
+			if (!std::isdigit((unsigned char)statusLine[k])) return 0;
+			code = code * 10 + (statusLine[k] - '0');
+		}
+		if (i + 3 < statusLine.size() && std::isdigit((unsigned char)statusLine[i + 3])) return 0;
+		return code;
+	}
+
+	std::string parseErrorMessage(const std::string &json) {
+		rapidjson::Document d;
+		d.Parse(json.c_str(), json.size());
+		if (d.HasParseError() || !d.IsObject()) return std::string();
+		auto it = d.FindMember("error");
+		if (it == d.MemberEnd() || !it->value.IsString()) return std::string();
+		return std::string(it->value.GetString(), it->value.GetStringLength());
+	}
+
 	std::string queryString(const Request &request) {
 		std::string q = "count=" + std::to_string(request.count);
 		if (request.minTs) q += "&min_ts=" + std::to_string(request.minTs);
