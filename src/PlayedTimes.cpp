@@ -9,6 +9,7 @@
 #include "PlaycountConfig.h"
 #include "PlayedTimes.h"
 #include "artistTimes.h"
+#include "ListenBrainz.h"
 #include "thread_pool.h"
 #include <atomic>
 #include <mutex>
@@ -702,6 +703,7 @@ namespace foo_enhanced_playcount
 			if (config.LastfmAvailable() && !config.delayScrobbleRetrieval) {
 				pull_scrobbles(metadb);
 			}
+			listenbrainz::onTrackStarted();
 			tracksSinceScrobblePull++;
 			tracksSinceNewScrobblePull++;
 			if (config.LastfmAvailable() && config.autoPullScrobbles && !pullingRecentScrobbles) {

@@ -119,6 +119,9 @@ namespace listenbrainz {
 	// (compared ignoring ASCII case and surrounding spaces): reset if it's a different user.
 	SyncState stateForUsername(const SyncState &state, const std::string &oldName, const std::string &newName);
 
+	// True if both name the same user (ignoring ASCII case and surrounding spaces).
+	bool sameUsername(const std::string &a, const std::string &b);
+
 	// Username as sent to the API: surrounding spaces removed.
 	std::string trimUsername(const std::string &name);
 

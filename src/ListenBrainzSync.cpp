@@ -205,9 +205,12 @@ namespace {
 		return name.substr(b, e - b + 1);
 	}
 
+	bool sameUsername(const std::string &a, const std::string &b) {
+		return lowerAscii(trimUsername(a)) == lowerAscii(trimUsername(b));
+	}
+
 	SyncState stateForUsername(const SyncState &state, const std::string &oldName, const std::string &newName) {
-		if (lowerAscii(trimUsername(oldName)) == lowerAscii(trimUsername(newName))) return state;
-		return SyncState();
+		return sameUsername(oldName, newName) ? state : SyncState();
 	}
 
 } // namespace listenbrainz

@@ -313,6 +313,8 @@ static void test_username_change() {
 	CHECK(stateForUsername(s, "Someone", "someone ") == s);
 	CHECK(stateForUsername(s, "someone", "other") == SyncState());
 	CHECK(stateForUsername(s, "", "someone") == SyncState());
+	CHECK(sameUsername(" Someone", "someONE"));
+	CHECK(!sameUsername("someone", "someone2"));
 }
 
 int main() {

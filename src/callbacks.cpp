@@ -3,6 +3,7 @@
 #include "foobar2000/SDK/library_callbacks.h"
 #include "foobar2000/SDK/system_time_keeper.h"
 #include "PlayedTimes.h"
+#include "ListenBrainz.h"
 
 using namespace foo_enhanced_playcount;
 
@@ -30,6 +31,7 @@ public:
 	}
 	void on_quit() final
 	{
+		listenbrainz::shutdown();
 		foobarQuitting();
 		console::print(COMPONENT_NAME ": unloading");
 	}
@@ -48,6 +50,7 @@ public:
 		case init_stages::after_library_init:
 			FB2K_console_formatter() << "myInitStageCallback init";
 			updateRecentScrobblesThreaded(true);
+			listenbrainz::onLibraryInitialized();
 			break;
 		}
 	}
