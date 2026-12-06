@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "PlaycountConfig.h"
 #include "ExportCore.h"
+#include "ListenBrainzSync.h"
 
 namespace foo_enhanced_playcount
 {
@@ -32,7 +33,17 @@ PlaycountConfig::PlaycountConfig()
 	, earliestScrobbleChecked(0)
 	, ExportFormat(0)
 	, ImportFormat(0)
+	, ListenBrainzEnabled(false)
+	, LbNewestSynced(0)
+	, LbHistoryPosition(0)
+	, LbHistoryComplete(false)
+	, LbTracksSinceHistoryPage(0)
 {
+}
+
+bool PlaycountConfig::ListenBrainzAvailable() const
+{
+	return ListenBrainzEnabled && !listenbrainz::trimUsername(ListenBrainzUsername.c_str()).empty();
 }
 
 // writes/saves data from cfg_var object into foobar config file
@@ -62,6 +73,12 @@ void PlaycountConfig::get_data_raw(stream_writer* p_stream, abort_callback& p_ab
 	p_stream->write_lendian_t(ExportFormat, p_abort);
 	p_stream->write_lendian_t(ImportFormat, p_abort);
 	p_stream->write_string(LastfmApiKey, p_abort);
+	p_stream->write_lendian_t(ListenBrainzEnabled, p_abort);
+	p_stream->write_string(ListenBrainzUsername, p_abort);
+	p_stream->write_lendian_t(LbNewestSynced, p_abort);
+	p_stream->write_lendian_t(LbHistoryPosition, p_abort);
+	p_stream->write_lendian_t(LbHistoryComplete, p_abort);
+	p_stream->write_lendian_t(LbTracksSinceHistoryPage, p_abort);
 }
 
 // Reads data from config file and sets in cfg_var object
@@ -125,18 +142,49 @@ void SetData(PlaycountConfig& cfg, stream_reader* p_stream, abort_callback& p_ab
 		};
 		readOptionalFormat(cfg.ExportFormat);
 		readOptionalFormat(cfg.ImportFormat);
-		cfg.LastfmApiKey = "";
-		if (more) {
+		// Reads one optional trailing field; on failure (saved by a version without it) the field
+		// and all later ones keep their defaults.
+		auto readOptional = [&](auto read) {
+			if (!more) return;
 			try {
-				p_stream->read_string(cfg.LastfmApiKey, p_abort);
+				read();
 			}
 			catch (exception_aborted const &) {
 				throw;
 			}
 			catch (std::exception const &) {
-				cfg.LastfmApiKey = "";	// saved by a version without this field
+				more = false;
 			}
-		}
+		};
+		cfg.LastfmApiKey = "";
+		readOptional([&] { p_stream->read_string(cfg.LastfmApiKey, p_abort); });
+		if (!more) cfg.LastfmApiKey = "";
+
+		cfg.ListenBrainzEnabled = false;
+		cfg.ListenBrainzUsername = "";
+		cfg.LbNewestSynced = 0;
+		cfg.LbHistoryPosition = 0;
+		cfg.LbHistoryComplete = false;
+		cfg.LbTracksSinceHistoryPage = 0;
+		readOptional([&] {
+			bool enabled;
+			pfc::string8 username;
+			int64_t newest, position;
+			bool complete;
+			uint32_t tracks;
+			p_stream->read_lendian_t(enabled, p_abort);
+			p_stream->read_string(username, p_abort);
+			p_stream->read_lendian_t(newest, p_abort);
+			p_stream->read_lendian_t(position, p_abort);
+			p_stream->read_lendian_t(complete, p_abort);
+			p_stream->read_lendian_t(tracks, p_abort);
+			cfg.ListenBrainzEnabled = enabled;
+			cfg.ListenBrainzUsername = username;
+			cfg.LbNewestSynced = newest;
+			cfg.LbHistoryPosition = position;
+			cfg.LbHistoryComplete = complete;
+			cfg.LbTracksSinceHistoryPage = tracks;
+		});
 	}
 	if (cfg.earliestScrobbleChecked == 0) {
 		cfg.earliestScrobbleChecked = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now()); // set to current time

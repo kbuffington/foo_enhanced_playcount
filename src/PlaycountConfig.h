@@ -48,6 +48,18 @@ namespace foo_enhanced_playcount {
 		// The user's own last.fm API key (last.fm now requires a pro-licensed key; the component no
 		// longer ships one). Empty = no last.fm requests are made. Trailing field, same rules.
 		pfc::string8 LastfmApiKey;
+		// ListenBrainz sync (trailing fields, same rules). Lb* fields are the sync position
+		// (listenbrainz::SyncState, Unix seconds; 0 = never synced / history not started) and the
+		// tracks started since the last history page (persisted across restarts).
+		bool ListenBrainzEnabled;
+		pfc::string8 ListenBrainzUsername;
+		int64_t LbNewestSynced;
+		int64_t LbHistoryPosition;
+		bool LbHistoryComplete;
+		uint32_t LbTracksSinceHistoryPage;
+
+		// True when ListenBrainz requests may be made: enabled and a username is set.
+		bool ListenBrainzAvailable() const;
 
 		// True when last.fm requests may be made: enabled, a username is set and an API key supplied.
 		bool LastfmAvailable() const {
