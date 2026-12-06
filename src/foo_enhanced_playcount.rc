@@ -121,6 +121,22 @@ BEGIN
     PUSHBUTTON      "Import...",IDC_IMPORT_BUTTON,245,163,60,14
 END
 
+IDD_LISTENBRAINZ_PREFERENCES DIALOGEX 0, 0, 332, 288
+STYLE DS_SETFONT | WS_CHILD
+FONT 8, "Microsoft Sans Serif", 400, 0, 0x0
+BEGIN
+    GROUPBOX        "ListenBrainz",IDC_STATIC,16,18,299,180
+    LTEXT           "Syncs your ListenBrainz listens into imported plays: new listens at startup and every 25 tracks played, older ones 1000 at a time every 50 tracks. For your whole history at once, use Import plays with a ListenBrainz export.",IDC_STATIC,26,32,280,34
+    CONTROL         "Enable ListenBrainz sync",IDC_LB_ENABLE,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,26,72,200,10
+    LTEXT           "Username:",IDC_STATIC,26,90,44,8
+    EDITTEXT        IDC_LB_USERNAME,72,88,150,13,ES_AUTOHSCROLL
+    LTEXT           "",IDC_LB_STATUS_NEWEST,26,112,280,8
+    LTEXT           "",IDC_LB_STATUS_HISTORY,26,124,280,8
+    LTEXT           "",IDC_LB_STATUS_ERROR,26,136,280,16
+    PUSHBUTTON      "Reset history position",IDC_LB_RESET_HISTORY,26,160,90,14
+    LTEXT           "Restarts the history walk from the newest synced listen, e.g. after adding older listens to ListenBrainz.",IDC_STATIC,122,160,184,24
+END
+
 
 /////////////////////////////////////////////////////////////////////////////
 //
@@ -147,6 +163,14 @@ BEGIN
     END
 
     IDD_IMPORT_PREFERENCES, DIALOG
+    BEGIN
+        LEFTMARGIN, 7
+        RIGHTMARGIN, 325
+        TOPMARGIN, 7
+        BOTTOMMARGIN, 281
+    END
+
+    IDD_LISTENBRAINZ_PREFERENCES, DIALOG
     BEGIN
         LEFTMARGIN, 7
         RIGHTMARGIN, 325

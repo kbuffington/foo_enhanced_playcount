@@ -5,6 +5,7 @@
 #define IDD_PREFERENCES                 148
 #define IDD_EXPORT_PREFERENCES          149
 #define IDD_IMPORT_PREFERENCES          150
+#define IDD_LISTENBRAINZ_PREFERENCES    151
 #define IDC_EPC_LASTFM_NAME             1001
 #define IDC_ENABLE_LASTFM_PLAYCOUNTS    1002
 #define IDC_EPC_ARTIST_STRING           1003
@@ -31,14 +32,20 @@
 #define IDC_IMPORT_REPLACE              1037
 #define IDC_IMPORT_BUTTON               1038
 #define IDC_EPC_LASTFM_APIKEY           1039
+#define IDC_LB_ENABLE                   1040
+#define IDC_LB_USERNAME                 1041
+#define IDC_LB_STATUS_NEWEST            1042
+#define IDC_LB_STATUS_HISTORY           1043
+#define IDC_LB_STATUS_ERROR             1044
+#define IDC_LB_RESET_HISTORY            1045
 
 // Next default values for new objects
 //
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
-#define _APS_NEXT_RESOURCE_VALUE        151
+#define _APS_NEXT_RESOURCE_VALUE        152
 #define _APS_NEXT_COMMAND_VALUE         40001
-#define _APS_NEXT_CONTROL_VALUE         1040
+#define _APS_NEXT_CONTROL_VALUE         1046
 #define _APS_NEXT_SYMED_VALUE           101
 #endif
 #endif

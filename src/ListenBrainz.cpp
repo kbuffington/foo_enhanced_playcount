@@ -265,6 +265,14 @@ namespace {
 		g_lastError = "";
 	}
 
+	void onSettingsApplied() {
+		startSync(true, false);
+	}
+
+	bool isSyncing() {
+		return g_running;
+	}
+
 	void resetHistoryPosition() {
 		SyncState s = configState();
 		s.historyPosition = 0;

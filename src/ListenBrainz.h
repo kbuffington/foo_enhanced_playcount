@@ -17,6 +17,12 @@ namespace listenbrainz {
 	// and allows syncing again after a "user not found" error.
 	void onUsernameChanged(const char *oldName, const char *newName);
 
+	// After the settings were applied: syncs new listens if sync is now available.
+	void onSettingsApplied();
+
+	// True while a sync is queued or running.
+	bool isSyncing();
+
 	// Clears the history position so the walk restarts from the newest synced listen.
 	void resetHistoryPosition();
 
