@@ -120,7 +120,7 @@ namespace {
 	}
 
 	// ListenBrainz listen object: {"listened_at":..., "track_metadata":{...}}. False if it isn't one.
-	bool readListenBrainzListen(const rapidjson::Value &d, ImportedListen &listen) {
+	bool readLbListenObject(const rapidjson::Value &d, ImportedListen &listen) {
 		auto at = d.FindMember("listened_at");
 		const rapidjson::Value *md = objectMember(d, "track_metadata");
 		if (at == d.MemberEnd() || !md || !numberAsInt64(at->value, 1.0, listen.time)) return false;
@@ -165,8 +165,16 @@ namespace {
 
 } // namespace
 
+	bool readListenBrainzListen(const rapidjson::Value &obj, ImportedListen &listen) {
+		return obj.IsObject() && readLbListenObject(obj, listen);
+	}
+
+	bool isValidListen(const ImportedListen &listen, int64_t nowUnix) {
+		return !listen.artist.empty() && !listen.title.empty() && plausible(listen.time, nowUnix);
+	}
+
 	void parseListenBrainzJsonl(const std::string &jsonl, int64_t nowUnix, ParseResult &result) {
-		parseJsonLines(jsonl, nowUnix, result, readListenBrainzListen);
+		parseJsonLines(jsonl, nowUnix, result, readLbListenObject);
 	}
 
 	ParseResult parseListenBrainzZip(const std::string &zipBytes, int64_t nowUnix) {
@@ -207,7 +215,7 @@ namespace {
 		ParseResult result;
 		parseJsonLines(jsonl, nowUnix, result, [](const rapidjson::Value &d, ImportedListen &listen) {
 			// Detected per line, so files mixing both shapes work too
-			return d.HasMember("listened_at") ? readListenBrainzListen(d, listen) : readPanoListen(d, listen);
+			return d.HasMember("listened_at") ? readLbListenObject(d, listen) : readPanoListen(d, listen);
 		});
 		return result;
 	}

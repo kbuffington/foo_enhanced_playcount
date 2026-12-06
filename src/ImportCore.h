@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <string>
 #include <vector>
+#include "rapidjson/fwd.h"
 
 namespace foo_enhanced_playcount {
 namespace importer {
@@ -26,6 +27,15 @@ namespace importer {
 	// ListenBrainz export archive: every *.jsonl entry, one listen object per line. The recording
 	// MBID comes from track_metadata.mbid_mapping, else track_metadata.additional_info.
 	ParseResult parseListenBrainzZip(const std::string &zipBytes, int64_t nowUnix);
+
+	// Reads one ListenBrainz listen object ({"listened_at":..., "track_metadata":{...}}), as found
+	// in export JSONL lines and in the API's payload.listens[]. False if it isn't one. The
+	// recording MBID comes from track_metadata.mbid_mapping, else track_metadata.additional_info.
+	bool readListenBrainzListen(const rapidjson::Value &obj, ImportedListen &listen);
+
+	// True if the listen has an artist and title and a plausible time (not before the earliest
+	// plausible listen, not too far in the future).
+	bool isValidListen(const ImportedListen &listen, int64_t nowUnix);
 
 	// The JSONL line parser used for each zip entry; appends to `result`.
 	void parseListenBrainzJsonl(const std::string &jsonl, int64_t nowUnix, ParseResult &result);

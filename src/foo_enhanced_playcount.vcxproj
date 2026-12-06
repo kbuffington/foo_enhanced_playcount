@@ -374,6 +374,7 @@ copy /Y "$(TargetPath)" "D:\Source\foobar2000-2.0x64_portable\profile\user-compo
     <ClCompile Include="ImportPreferences.cpp" />
     <ClCompile Include="ImportCore.cpp" />
     <ClCompile Include="ImportedPlays.cpp" />
+    <ClCompile Include="ListenBrainzSync.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Bindings.h" />
@@ -394,6 +395,7 @@ copy /Y "$(TargetPath)" "D:\Source\foobar2000-2.0x64_portable\profile\user-compo
     <ClInclude Include="Import.h" />
     <ClInclude Include="ImportCore.h" />
     <ClInclude Include="ImportedPlays.h" />
+    <ClInclude Include="ListenBrainzSync.h" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\foobar2000-SDK\foobar2000\helpers\foobar2000_sdk_helpers.vcxproj">
