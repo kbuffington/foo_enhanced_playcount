@@ -32,7 +32,11 @@ namespace {
 	std::string g_userNotFound;				// username that got a 404; not synced until it changes
 	pfc::string8 g_lastError;
 
-	abort_callback_impl g_abort;			// set at shutdown
+	// Abort for the running sync, set at shutdown. Created per sync, never at static init:
+	// abort_callback_impl's constructor looks up a foobar2000 service, which isn't available while
+	// the DLL is loading (a global one makes the component fail to load).
+	std::shared_ptr<abort_callback_impl> g_abort;
+	bool g_quitting = false;
 
 	SyncState configState() {
 		SyncState s;
@@ -69,6 +73,8 @@ namespace {
 			, m_username(username())
 			, m_start(configState())
 			, m_generation(g_generation)
+			, m_abortPtr(std::make_shared<abort_callback_impl>())
+			, m_abort(*m_abortPtr)
 		{
 			m_matcher.emplace();	// reads Config, so on the main thread
 		}
@@ -92,6 +98,8 @@ namespace {
 			m_matcher.reset();
 			return true;
 		}
+
+		std::shared_ptr<abort_callback_impl> abortPtr() const { return m_abortPtr; }
 
 		// Main thread.
 		void finish() {
@@ -136,7 +144,7 @@ namespace {
 		void syncNewListens() {
 			NewListensSync sync(m_state);
 			while (!sync.done()) {
-				FetchResult r = fetchListens(m_username, sync.nextRequest(), g_abort);
+				FetchResult r = fetchListens(m_username, sync.nextRequest(), m_abort);
 				if (r.status != FetchStatus::Ok) {
 					m_status = r.status;
 					m_error = r.error;
@@ -155,7 +163,7 @@ namespace {
 		}
 
 		void syncHistoryPage() {
-			FetchResult r = fetchListens(m_username, historyRequest(m_state), g_abort);
+			FetchResult r = fetchListens(m_username, historyRequest(m_state), m_abort);
 			if (r.status != FetchStatus::Ok) {
 				m_status = r.status;
 				m_error = r.error;
@@ -169,9 +177,9 @@ namespace {
 
 		void store() {
 			auto items = std::make_shared<metadb_handle_list>();
-			fb2k::inMainThreadSynchronous([items] { library_manager::get()->get_all_items(*items); }, g_abort);
-			g_abort.check();
-			m_matcher->build(*items, g_abort);
+			fb2k::inMainThreadSynchronous([items] { library_manager::get()->get_all_items(*items); }, m_abort);
+			m_abort.check();
+			m_matcher->build(*items, m_abort);
 
 			std::unordered_map<metadb_index_hash, std::vector<int64_t>> perTrack;
 			for (const auto &listen : m_toStore) {
@@ -189,7 +197,7 @@ namespace {
 				for (metadb_index_hash h : *hashes) perTrack[h].push_back(listen.time);
 			}
 			for (auto &entry : perTrack) {
-				g_abort.check();
+				m_abort.check();
 				std::vector<int64_t> &times = entry.second;
 				std::sort(times.begin(), times.end());
 				times.erase(std::unique(times.begin(), times.end()), times.end());
@@ -203,6 +211,8 @@ namespace {
 		const std::string m_username;
 		const SyncState m_start;
 		const unsigned m_generation;
+		const std::shared_ptr<abort_callback_impl> m_abortPtr;
+		abort_callback &m_abort;
 		std::optional<ListenMatcher> m_matcher;
 
 		SyncState m_state;
@@ -230,7 +240,10 @@ namespace {
 	// Starts a sync unless one is running (then the trigger is skipped).
 	void startSync(bool newListens, bool historyPage) {
 		if (g_running || !canSync() || (!newListens && !historyPageAvailable(configState()))) return;
-		auto *task = new sync_task(std::make_shared<SyncJob>(newListens, historyPage));
+		if (g_quitting) return;
+		auto job = std::make_shared<SyncJob>(newListens, historyPage);
+		g_abort = job->abortPtr();
+		auto *task = new sync_task(job);
 		g_running = true;
 		if (!simple_thread_pool::instance().enqueue(task)) {
 			delete task;
@@ -302,7 +315,9 @@ namespace {
 	}
 
 	void shutdown() {
-		g_abort.abort();
+		g_quitting = true;
+		if (g_abort) g_abort->abort();
+		g_abort.reset();
 	}
 
 } // namespace listenbrainz
