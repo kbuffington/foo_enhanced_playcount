@@ -158,7 +158,9 @@ namespace {
 					size_t skipped = 0;
 					std::vector<int64_t> foobar, lastfm;
 					if (m_options.includeFoobar) {
-						foobar = toUnix(record.foobarPlaytimes, now, skipped);
+						// stored at the time foobar2000 counted the play; export the start time
+						foobar = toUnix(record.foobarPlaytimes, now, skipped,
+							foobarPlayStartOffset((int64_t)std::llround(length)));
 					}
 					if (m_options.includeLastfm) {
 						lastfm = toUnix(record.lastfmPlaytimes, now, skipped, kStoredScrobbleOffsetSeconds);

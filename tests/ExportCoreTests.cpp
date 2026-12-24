@@ -115,6 +115,21 @@ static void test_merge_before_range_filter() {
 	CHECK(r.empty());
 }
 
+static void test_foobar_play_start_offset() {
+	CHECK(foobarPlayStartOffset(231) == 61);
+	CHECK(foobarPlayStartOffset(61) == 61);
+	CHECK(foobarPlayStartOffset(45) == 45);	// counted at the end of a short track
+	CHECK(foobarPlayStartOffset(0) == 61);	// unknown length
+	CHECK(foobarPlayStartOffset(-1) == 61);
+}
+
+// A foobar play shifted back to its start time still merges with the scrobble of that listen.
+static void test_merge_shifted_foobar_play() {
+	const int64_t start = 1798060707;
+	Times r = collectPlays({start + 61 - foobarPlayStartOffset(231)}, {start}, true, true, 231, DateRange());
+	CHECK(r == Times({start}));
+}
+
 static void test_range() {
 	Times plays = {100, 200, 300, 400};
 	DateRange from;
@@ -382,6 +397,8 @@ int main() {
 	test_merge_scrobble_absorbs_only_one_play();
 	test_merge_multiple();
 	test_merge_before_range_filter();
+	test_foobar_play_start_offset();
+	test_merge_shifted_foobar_play();
 	test_range();
 	test_plausible_unix_time();
 	test_sort_listens();

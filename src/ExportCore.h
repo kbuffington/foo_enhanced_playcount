@@ -26,6 +26,15 @@ namespace exporter {
 	// play and a last.fm scrobble are the same listen.
 	constexpr int64_t kMergeSlackSeconds = 60;
 
+	// foobar2000 plays are recorded when foobar2000 counts the play (on_item_played), about a
+	// minute after the track started (observed: 61s after the start time scrobblers report), or
+	// at the end of a shorter track. Exports subtract this to report the start time.
+	constexpr int64_t kFoobarPlayCountedAfterSeconds = 61;
+
+	// Seconds to subtract from a stored foobar2000 play time to get the listen's start time:
+	// kFoobarPlayCountedAfterSeconds, or the track length if shorter (unknown length: <= 0).
+	int64_t foobarPlayStartOffset(int64_t durationSeconds);
+
 	// Older component versions stored scrobble times with a +0s or +60s offset (now +61s), so a
 	// re-pulled record can hold the same scrobble up to 61s apart. Scrobbles of one track this
 	// close together (and closer than the track's length) are collapsed to the latest one.

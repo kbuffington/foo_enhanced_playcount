@@ -23,6 +23,11 @@ namespace exporter {
 		return true;
 	}
 
+	int64_t foobarPlayStartOffset(int64_t durationSeconds) {
+		if (durationSeconds <= 0) return kFoobarPlayCountedAfterSeconds;
+		return (std::min)(durationSeconds, kFoobarPlayCountedAfterSeconds);
+	}
+
 	std::vector<int64_t> collectPlays(std::vector<int64_t> foobarPlays, std::vector<int64_t> lastfmPlays,
 		bool includeFoobar, bool includeLastfm, int64_t durationSeconds, const DateRange &range)
 	{
