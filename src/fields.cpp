@@ -620,8 +620,11 @@ namespace enhanced_playcount_fields {
 				p_out.set_property(strPropertiesGroup, priorityBase - 1, PFC_string_formatter() << "Recorded plays", recorded_times);
 			}
 
-			// Scrobble count always (0 is informative); the other last.fm lines only when there are scrobbles
-			p_out.set_property(strPropertiesGroup, priorityBase + 0, PFC_string_formatter() << "Scrobbled", timesText(lastfm_playcount));
+			// Scrobble count when there are scrobbles, or when a last.fm API key is set (then 0 is
+			// informative: scrobbles could be pulled). The other last.fm lines only with scrobbles.
+			if (lastfm_playcount > 0 || config.LastfmApiKey.get_length() > 0) {
+				p_out.set_property(strPropertiesGroup, priorityBase + 0, PFC_string_formatter() << "Scrobbled", timesText(lastfm_playcount));
+			}
 			if (lastfm_playcount > 0) {
 				p_out.set_property(strPropertiesGroup, priorityBase + 1, PFC_string_formatter() << "First scrobble", first_scrobble_str);
 				p_out.set_property(strPropertiesGroup, priorityBase + 2, PFC_string_formatter() << "Last scrobble", last_scrobble_str);
