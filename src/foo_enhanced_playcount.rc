@@ -66,7 +66,7 @@ BEGIN
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,26,88,200,10
     LTEXT           "Title formatting fields provided by this component:",IDC_STATIC,16,112,299,8
     CONTROL         "",IDC_FIELD_LIST,"SysListView32",LVS_REPORT | LVS_SINGLESEL | LVS_NOSORTHEADER | LVS_SHOWSELALWAYS | WS_BORDER | WS_TABSTOP,16,123,299,128
-    LTEXT           "%recorded_*% and %imported_*% show listen start times. The other fields show times as stored: foobar2000 plays when foobar2000 counted them (about 61 s after the start) and last.fm scrobbles at last.fm's time + 61 s, so that the two line up.",IDC_STATIC,16,256,299,26
+    LTEXT           "%recorded_*% and %imported_*% show listen start times. The other fields show times as stored: foobar2000 plays when foobar2000 counted them (about 61s after the start) and last.fm scrobbles at last.fm's time + 61s, so that the two line up.",IDC_STATIC,16,256,299,26
 END
 
 IDD_LASTFM_PREFERENCES DIALOGEX 0, 0, 332, 288
