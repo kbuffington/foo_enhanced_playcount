@@ -109,7 +109,7 @@ STYLE DS_SETFONT | WS_CHILD
 FONT 8, "Microsoft Sans Serif", 400, 0, 0x0
 BEGIN
     GROUPBOX        "Import plays",IDC_STATIC,16,18,299,168
-    LTEXT           "Import listens from a ListenBrainz export, JSONL or Libre.fm file. Listens are matched to tracks in your media library and stored as imported plays (%imported_*% fields). %recorded_*% fields combine them with foobar2000's own plays.",IDC_STATIC,26,32,280,26
+    LTEXT           "Import listens from a ListenBrainz export, JSONL or Libre.fm file. Listens are matched to library tracks and stored as imported plays (%imported_*% fields). %recorded_*% fields combine them with foobar2000 plays and last.fm scrobbles.",IDC_STATIC,26,32,280,26
     LTEXT           "Import type:",IDC_STATIC,26,68,44,8
     COMBOBOX        IDC_IMPORT_FORMAT,72,66,200,60,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
     LTEXT           "File:",IDC_STATIC,26,88,44,8

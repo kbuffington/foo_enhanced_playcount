@@ -55,14 +55,18 @@ namespace importer {
 	// lowercased; other bytes are left alone (callers lowercase Unicode text beforehand).
 	std::string normalizeMatchText(const std::string &text);
 
-	// The merged "recorded plays" of one track: its imported plays (real start times) plus its
-	// foobar2000 plays (Unix seconds) that aren't the same listen as an imported play. Uses the
-	// export's rules: near-duplicate imported plays (<= 61s apart and closer than the track length)
-	// collapse to one, and a foobar2000 play from 60s before an imported play to the track length
-	// + 60s after it is that listen (the imported time is kept; each absorbs at most one).
-	// Result is sorted ascending.
+	// The merged "recorded plays" of one track: every listen from all sources, each once, as start
+	// times (Unix seconds), sorted ascending. Inputs are as stored: imported plays (start times),
+	// last.fm scrobbles (start + kStoredScrobbleOffsetSeconds) and foobar2000 plays (when counted,
+	// start + exporter::foobarPlayStartOffset(duration)).
+	// 1. Imported plays and scrobbles closer than kDuplicateScrobbleGapSeconds and the track length
+	//    (chained) are one listen: the latest imported play's time is kept, else the latest
+	//    scrobble's (legacy scrobble offsets, or a scrobble also imported from ListenBrainz).
+	// 2. A foobar2000 play from kMergeSlackSeconds before a listen to the track length +
+	//    kMergeSlackSeconds after it is that listen and is dropped; each listen absorbs at most one.
 	std::vector<int64_t> mergeRecordedPlays(const std::vector<int64_t> &importedPlays,
-		const std::vector<int64_t> &foobarPlays, int64_t durationSeconds);
+		const std::vector<int64_t> &storedScrobbles, const std::vector<int64_t> &storedFoobarPlays,
+		int64_t durationSeconds);
 
 	// Merges `incoming` into `existing` (sorted, unique), skipping times already present.
 	// Returns how many were added. `existing` stays sorted and unique.

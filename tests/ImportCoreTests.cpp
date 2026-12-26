@@ -232,22 +232,43 @@ typedef std::vector<int64_t> Times;
 
 static void test_merge_recorded_plays() {
 	using importer::mergeRecordedPlays;
-	// foobar2000 play ~60s into an imported listen of a 300s track: same listen, imported time kept
-	CHECK((mergeRecordedPlays({1000}, {1060}, 300) == Times{1000}));
-	// foobar2000 plays with no imported counterpart are kept
-	CHECK((mergeRecordedPlays({1000}, {1060, 5000}, 300) == Times{1000, 5000}));
-	// each imported listen absorbs at most one foobar2000 play
-	CHECK((mergeRecordedPlays({1000}, {1010, 1020}, 300) == Times{1000, 1020}));
-	// foobar2000 play stamped just before the listen's start (older plays) still merges
-	CHECK((mergeRecordedPlays({1000}, {950}, 300) == Times{1000}));
-	// near-duplicate imported plays (same listen from two sources, 1s apart) count once
-	CHECK((mergeRecordedPlays({1000, 1001}, {}, 300) == Times{1001}));
-	// genuine back-to-back plays of a short track are both kept
-	CHECK((mergeRecordedPlays({1000, 1045}, {}, 45) == Times{1000, 1045}));
-	// only one source
-	CHECK((mergeRecordedPlays({}, {300, 100}, 200) == Times{100, 300}));
-	CHECK((mergeRecordedPlays({200}, {}, 200) == Times{200}));
-	CHECK(mergeRecordedPlays({}, {}, 200).empty());
+	// Arguments: imported plays (start times), stored scrobbles (start + 61s), stored foobar2000
+	// plays (counted ~61s after the start, or at the end of a shorter track), track length.
+
+	// each source alone, as start times
+	CHECK((mergeRecordedPlays({1000}, {}, {}, 300) == Times{1000}));
+	CHECK((mergeRecordedPlays({}, {1061}, {}, 300) == Times{1000}));
+	CHECK((mergeRecordedPlays({}, {}, {5061, 1061}, 300) == Times{1000, 5000}));
+	CHECK((mergeRecordedPlays({}, {}, {1045}, 45) == Times{1000}));	// counted at the end of a short track
+	CHECK(mergeRecordedPlays({}, {}, {}, 300).empty());
+
+	// the same listen from several sources counts once, at the imported time
+	CHECK((mergeRecordedPlays({1000}, {1061}, {}, 300) == Times{1000}));
+	CHECK((mergeRecordedPlays({998}, {1061}, {}, 300) == Times{998}));	// imported wins over a later scrobble
+	CHECK((mergeRecordedPlays({1000}, {}, {1061}, 300) == Times{1000}));
+	CHECK((mergeRecordedPlays({}, {1061}, {1061}, 300) == Times{1000}));
+	CHECK((mergeRecordedPlays({1000}, {1061}, {1061}, 300) == Times{1000}));
+
+	// the same scrobble stored at legacy offsets (+0, +60, +61) counts once, latest kept
+	CHECK((mergeRecordedPlays({}, {1000, 1060, 1061}, {}, 300) == Times{1000}));
+
+	// near-duplicate imported plays count once; back-to-back plays of a short track don't collapse
+	CHECK((mergeRecordedPlays({1000, 1001}, {}, {}, 300) == Times{1001}));
+	CHECK((mergeRecordedPlays({1000, 1045}, {}, {}, 45) == Times{1000, 1045}));
+
+	// unmatched foobar2000 plays are kept, at their start time
+	CHECK((mergeRecordedPlays({1000}, {}, {1061, 5061}, 300) == Times{1000, 5000}));
+	// each listen absorbs at most one foobar2000 play
+	CHECK((mergeRecordedPlays({1000}, {}, {1061, 1071}, 300) == Times{1000, 1010}));
+	// a short track played twice, scrobbled twice: two plays
+	CHECK((mergeRecordedPlays({1000, 1045}, {}, {1045, 1090}, 45) == Times{1000, 1045}));
+	// paused two minutes before being counted: still the same listen
+	CHECK((mergeRecordedPlays({1000}, {}, {1181}, 300) == Times{1000}));
+	// counted after the listen's window (length + 60s): a separate play
+	CHECK((mergeRecordedPlays({1000}, {}, {1461}, 300) == Times{1000, 1400}));
+
+	// unknown length: 61s foobar2000 offset, no length condition on collapsing
+	CHECK((mergeRecordedPlays({1000}, {1061}, {1061}, 0) == Times{1000}));
 }
 
 static void test_merge_times() {

@@ -113,17 +113,26 @@ namespace enhanced_playcount_fields {
 		return true;
 	}
 
-	// The merged "recorded plays": imported plays plus this track's foobar2000 plays, deduplicated
-	// (see importer::mergeRecordedPlays). foobar2000 plays stay stored separately; this is a view.
+	// Stored times as Unix seconds, dropping corrupt ones.
+	static std::vector<int64_t> plausible_unix_times(const std::vector<t_filetimestamp> &times, int64_t now) {
+		std::vector<int64_t> out;
+		out.reserve(times.size());
+		for (t_filetimestamp ft : times) {
+			int64_t t;
+			if (exporter::plausibleUnixTime(ft, now, t)) out.push_back(t);
+		}
+		return out;
+	}
+
+	// The merged "recorded plays": imported plays, last.fm scrobbles and foobar2000 plays, each
+	// listen once, as start times (see importer::mergeRecordedPlays). The sources stay stored
+	// separately; this is a view.
 	static std::vector<int64_t> recorded_plays_get(metadb_handle *handle, metadb_index_hash hash) {
 		const int64_t now = (int64_t)pfc::fileTimeWtoU(filetimestamp_from_system_timer());
-		std::vector<int64_t> foobar;
-		for (t_filetimestamp ft : getRecord(hash).foobarPlaytimes) {
-			int64_t t;
-			if (exporter::plausibleUnixTime(ft, now, t)) foobar.push_back(t);	// drops corrupt times
-		}
+		const record_t record = getRecord(hash);
 		const double length = handle->get_length();
-		return importer::mergeRecordedPlays(getImportedPlays(hash), foobar,
+		return importer::mergeRecordedPlays(getImportedPlays(hash),
+			plausible_unix_times(record.lastfmPlaytimes, now), plausible_unix_times(record.foobarPlaytimes, now),
 			length > 0 ? (int64_t)std::llround(length) : 0);
 	}
 
@@ -512,7 +521,7 @@ namespace enhanced_playcount_fields {
 				}
 			}
 
-			// Merged recorded plays (imported + foobar2000, deduplicated), like %recorded_*%: count and
+			// Merged recorded plays (all sources, deduplicated), like %recorded_*%: count and
 			// first/last across the selection; the list only when exactly one record has any.
 			uint64_t recorded_playcount = 0;
 			int64_t first_recorded = 0, last_recorded = 0;

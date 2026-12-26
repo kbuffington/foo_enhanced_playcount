@@ -305,11 +305,47 @@ namespace {
 	}
 
 	std::vector<int64_t> mergeRecordedPlays(const std::vector<int64_t> &importedPlays,
-		const std::vector<int64_t> &foobarPlays, int64_t durationSeconds)
+		const std::vector<int64_t> &storedScrobbles, const std::vector<int64_t> &storedFoobarPlays,
+		int64_t durationSeconds)
 	{
-		// Imported plays are start times, like de-offset last.fm scrobbles, so they take the
-		// scrobble side of the export's merge.
-		return exporter::collectPlays(foobarPlays, importedPlays, true, true, durationSeconds, exporter::DateRange());
+		// Listens reported by services, as start times. On equal times imported sorts last, so it
+		// is the one kept.
+		struct ServiceListen { int64_t time; bool imported; };
+		std::vector<ServiceListen> service;
+		service.reserve(importedPlays.size() + storedScrobbles.size());
+		for (int64_t t : storedScrobbles) service.push_back({t - exporter::kStoredScrobbleOffsetSeconds, false});
+		for (int64_t t : importedPlays) service.push_back({t, true});
+		std::sort(service.begin(), service.end(), [](const ServiceListen &a, const ServiceListen &b) {
+			return a.time != b.time ? a.time < b.time : (!a.imported && b.imported);
+		});
+
+		// Step 1: collapse each chain of near-duplicates to one listen.
+		std::vector<int64_t> listens;
+		bool keptImported = false;
+		int64_t previous = 0;
+		for (size_t i = 0; i < service.size(); i++) {
+			const ServiceListen &l = service[i];
+			const int64_t gap = l.time - previous;
+			const bool duplicate = i > 0 && gap <= exporter::kDuplicateScrobbleGapSeconds &&
+				(durationSeconds <= 0 || gap < durationSeconds);
+			previous = l.time;
+			if (!duplicate) {
+				listens.push_back(l.time);
+				keptImported = l.imported;
+			} else if (l.imported || !keptImported) {
+				listens.back() = l.time;	// latest imported play, else latest scrobble
+				keptImported = keptImported || l.imported;
+			}
+		}
+
+		// Step 2: foobar2000 plays at their start times, absorbed by the listens they belong to.
+		// The listens are already collapsed, so collectPlays' own scrobble collapsing keeps them all.
+		const int64_t offset = exporter::foobarPlayStartOffset(durationSeconds);
+		std::vector<int64_t> foobar;
+		foobar.reserve(storedFoobarPlays.size());
+		for (int64_t t : storedFoobarPlays) foobar.push_back(t - offset);
+		return exporter::collectPlays(std::move(foobar), std::move(listens), true, true, durationSeconds,
+			exporter::DateRange());
 	}
 
 	size_t mergeTimes(std::vector<int64_t> &existing, std::vector<int64_t> incoming) {

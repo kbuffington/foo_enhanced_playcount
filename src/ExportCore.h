@@ -26,6 +26,10 @@ namespace exporter {
 	// play and a last.fm scrobble are the same listen.
 	constexpr int64_t kMergeSlackSeconds = 60;
 
+	// Scrobble times are stored 61s after last.fm's real start time so they line up with
+	// foobar2000's play times (see lastfm.cpp). Exports and %recorded_*% subtract it.
+	constexpr int64_t kStoredScrobbleOffsetSeconds = 61;
+
 	// foobar2000 plays are recorded when foobar2000 counts the play (on_item_played), about a
 	// minute after the track started (observed: 61s after the start time scrobblers report), or
 	// at the end of a shorter track. Exports subtract this to report the start time.
