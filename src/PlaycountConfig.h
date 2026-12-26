@@ -13,6 +13,12 @@ namespace foo_enhanced_playcount {
 	__declspec(selectany) extern const GUID guid_preferences_page =
 		{ 0xbc1ea6c0, 0x731, 0x4cea,{ 0x81, 0xaf, 0xc, 0xb2, 0x11, 0xee, 0x4c, 0x9d } };
 
+	// Sort order of the pages under guid_preferences_page (lower is higher in the list)
+	constexpr double kPrefsSortExport = 1;
+	constexpr double kPrefsSortImport = 2;
+	constexpr double kPrefsSortListenBrainz = 3;
+	constexpr double kPrefsSortLastfm = 4;
+
 	class PlaycountConfig : public cfg_var {
 	public:
 		PlaycountConfig();

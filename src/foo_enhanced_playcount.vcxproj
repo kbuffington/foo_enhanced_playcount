@@ -374,6 +374,7 @@ copy /Y "$(TargetPath)" "D:\Source\foobar2000-2.0x64_portable\profile\user-compo
     <ClCompile Include="ImportPreferences.cpp" />
     <ClCompile Include="ImportCore.cpp" />
     <ClCompile Include="ImportedPlays.cpp" />
+    <ClCompile Include="LastfmPreferences.cpp" />
     <ClCompile Include="ListenBrainzPreferences.cpp" />
     <ClCompile Include="ListenBrainz.cpp" />
     <ClCompile Include="ListenBrainzClient.cpp" />

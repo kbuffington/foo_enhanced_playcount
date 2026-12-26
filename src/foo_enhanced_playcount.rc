@@ -54,32 +54,40 @@ IDD_PREFERENCES DIALOGEX 0, 0, 332, 288
 STYLE DS_SETFONT | WS_CHILD
 FONT 8, "Microsoft Sans Serif", 400, 0, 0x0
 BEGIN
-    LTEXT           "Last.fm API key:",IDC_STATIC,16,10,58,8
-    EDITTEXT        IDC_EPC_LASTFM_APIKEY,76,8,239,12,ES_AUTOHSCROLL
-    GROUPBOX        "",IDC_STATIC,16,32,299,210,WS_CLIPSIBLINGS
-    CONTROL         "Retrieve Last.fm Scrobbles",IDC_ENABLE_LASTFM_PLAYCOUNTS,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,21,32,97,8
-    RTEXT           "Last.fm Username:",IDC_STATIC,29,50,59,8
-    EDITTEXT        IDC_EPC_LASTFM_NAME,91,49,93,12,ES_AUTOHSCROLL
+    GROUPBOX        "Track matching",IDC_STATIC,16,18,299,112
+    LTEXT           "These fields identify your library tracks when matching imported, ListenBrainz and last.fm plays, and when exporting plays.",IDC_STATIC,26,32,280,18
+    LTEXT           "Artist:",IDC_STATIC,26,58,41,8
+    EDITTEXT        IDC_EPC_ARTIST_STRING,70,56,235,12,ES_AUTOHSCROLL
+    LTEXT           "Album:",IDC_STATIC,26,74,41,8
+    EDITTEXT        IDC_EPC_ALBUM_STRING,70,72,235,12,ES_AUTOHSCROLL
+    LTEXT           "Title:",IDC_STATIC,26,90,41,8
+    EDITTEXT        IDC_EPC_TITLE_STRING,70,88,235,12,ES_AUTOHSCROLL
+    CONTROL         "Compare Album field when matching plays",IDC_COMPARE_ALBUM_FIELDS,
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,26,110,200,10
+END
+
+IDD_LASTFM_PREFERENCES DIALOGEX 0, 0, 332, 288
+STYLE DS_SETFONT | WS_CHILD
+FONT 8, "Microsoft Sans Serif", 400, 0, 0x0
+BEGIN
+    GROUPBOX        "Last.fm",IDC_STATIC,16,18,299,192
+    LTEXT           "Last.fm only answers requests made with your own (pro-licensed) API key. Without one, no requests are made; scrobbles already retrieved are kept.",IDC_STATIC,26,32,280,18
+    LTEXT           "API key:",IDC_STATIC,26,58,44,8
+    EDITTEXT        IDC_EPC_LASTFM_APIKEY,72,56,233,12,ES_AUTOHSCROLL
+    CONTROL         "Retrieve Last.fm scrobbles",IDC_ENABLE_LASTFM_PLAYCOUNTS,
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,26,78,150,10
+    LTEXT           "Username:",IDC_STATIC,38,96,44,8
+    EDITTEXT        IDC_EPC_LASTFM_NAME,84,94,100,12,ES_AUTOHSCROLL
     CONTROL         "Automatically pull recent scrobbles",IDC_AUTO_PULL_SCROBBLES,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,29,69,162,9
-    LTEXT           "Next Legacy Pull from:",IDC_LAST_PULL_DATE,39,84,211,8
-    PUSHBUTTON      "Reset Pull Date",IDC_RESET_BUTTON,233,79,73,14
-    CONTROL         "Compare Album field when retrieving scrobbles",IDC_COMPARE_ALBUM_FIELDS,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,29,101,162,10
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,38,114,162,10
+    LTEXT           "Next Legacy Pull from:",IDC_LAST_PULL_DATE,50,129,178,8
+    PUSHBUTTON      "Reset Pull Date",IDC_RESET_BUTTON,232,125,73,14
     CONTROL         "Increment Last.fm playcount when %play_count% increments",IDC_INCREMENT_WITH_PLAYCOUNT,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,29,118,206,8
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,38,146,230,10
     CONTROL         "Remove duplicate scrobbles",IDC_REMOVE_DUPLICATE_SCROBBLES,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,29,134,105,10
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,38,162,150,10
     CONTROL         "Wait to retrieve scrobbles",IDC_DELAY_PULLING_SCROBBLES,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,29,151,102,10
-    LTEXT           "Artist:",IDC_STATIC,34,184,41,8
-    EDITTEXT        IDC_EPC_ARTIST_STRING,77,182,219,12,ES_AUTOHSCROLL
-    GROUPBOX        "Field mappings",IDC_STATIC,26,171,281,62
-    LTEXT           "Album:",IDC_STATIC,34,199,41,8
-    EDITTEXT        IDC_EPC_ALBUM_STRING,77,198,219,12,ES_AUTOHSCROLL
-    LTEXT           "Title:",IDC_STATIC,34,216,41,8
-    EDITTEXT        IDC_EPC_TITLE_STRING,77,214,219,12,ES_AUTOHSCROLL
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,38,178,150,10
 END
 
 IDD_EXPORT_PREFERENCES DIALOGEX 0, 0, 332, 288
@@ -171,6 +179,14 @@ BEGIN
     END
 
     IDD_LISTENBRAINZ_PREFERENCES, DIALOG
+    BEGIN
+        LEFTMARGIN, 7
+        RIGHTMARGIN, 325
+        TOPMARGIN, 7
+        BOTTOMMARGIN, 281
+    END
+
+    IDD_LASTFM_PREFERENCES, DIALOG
     BEGIN
         LEFTMARGIN, 7
         RIGHTMARGIN, 325

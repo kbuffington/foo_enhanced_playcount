@@ -146,6 +146,8 @@ public:
 	}
 
 	virtual GUID get_parent_guid() override { return guid_preferences_page; }
+
+	virtual double get_sort_priority() override { return kPrefsSortImport; }
 };
 
 static preferences_page_factory_t<ImportPreferencesPage> g_ImportPageFactory;

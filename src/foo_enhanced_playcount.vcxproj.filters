@@ -58,6 +58,9 @@
     <ClCompile Include="ImportCore.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="LastfmPreferences.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="ListenBrainzPreferences.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

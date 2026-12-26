@@ -243,6 +243,8 @@ public:
 	}
 
 	virtual GUID get_parent_guid() override { return guid_preferences_page; }
+
+	virtual double get_sort_priority() override { return kPrefsSortExport; }
 };
 
 static preferences_page_factory_t<ExportPreferencesPage> g_ExportPageFactory;
