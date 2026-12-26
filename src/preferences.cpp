@@ -15,6 +15,49 @@ namespace foo_enhanced_playcount {
 
 namespace {
 
+// The title formatting fields listed on the page, by group (keep in sync with fields.cpp and the
+// README).
+struct FieldGroup {
+	const wchar_t *name;
+	std::initializer_list<std::pair<const wchar_t *, const wchar_t *>> fields;
+};
+
+const FieldGroup kFieldGroups[] = {
+	{ L"Recorded plays: every listen from all sources, each counted once (start times)", {
+		{ L"%recorded_play_count%", L"Number of listens: foobar2000 plays, imported plays and last.fm scrobbles" },
+		{ L"%recorded_played_times%", L"List of listen times" },
+		{ L"%recorded_played_times_js%", L"List of listen times as JavaScript timestamps (ms since 1970)" },
+		{ L"%recorded_first_played%", L"First listen" },
+		{ L"%recorded_last_played%", L"Last listen" },
+	} },
+	{ L"Imported plays: imports and ListenBrainz sync (start times)", {
+		{ L"%imported_play_count%", L"Number of imported plays" },
+		{ L"%imported_played_times%", L"List of imported play times" },
+		{ L"%imported_played_times_js%", L"List of imported play times as JavaScript timestamps" },
+		{ L"%imported_first_played%", L"First imported play" },
+		{ L"%imported_last_played%", L"Last imported play" },
+	} },
+	{ L"foobar2000 plays recorded by this component (stored times)", {
+		{ L"%played_times%", L"List of play times" },
+		{ L"%played_times_js%", L"List of play times as JavaScript timestamps" },
+		{ L"%played_times_raw%", L"List of play times as raw Windows FILETIME values" },
+	} },
+	{ L"Last.fm scrobbles (stored times)", {
+		{ L"%lastfm_play_count%", L"Number of scrobbles (see the Last.fm page for the %play_count% increment option)" },
+		{ L"%lastfm_played_times%", L"List of scrobble times" },
+		{ L"%lastfm_played_times_js%", L"List of scrobble times as JavaScript timestamps" },
+		{ L"%lastfm_first_played%", L"First scrobble" },
+		{ L"%lastfm_last_played%", L"Last scrobble" },
+		{ L"%lastfm_added%", L"First scrobble (same as %lastfm_first_played%)" },
+	} },
+	{ L"Combined foobar2000 and last.fm (stored times)", {
+		{ L"%first_played_enhanced%", L"Earliest foobar2000 play or scrobble; else foobar2000's %first_played%" },
+		{ L"%last_played_enhanced%", L"Latest foobar2000 play or scrobble; else foobar2000's %last_played%" },
+		{ L"%added_enhanced%", L"foobar2000's %added%, or the first scrobble if that's earlier" },
+		{ L"%artist_last_played%", L"When any track by the artist was last played" },
+	} },
+};
+
 // "Enhanced Playback Statistics": settings shared by every play source (imports, ListenBrainz
 // sync, last.fm, export). Source-specific settings are on the child pages.
 class PlaycountPreferencesDialog
@@ -48,6 +91,7 @@ private:
 	void OnEditChange(UINT, int, CWindow) { OnChanged(); }
 	void OnChanged() { callback_->on_state_changed(); }
 	void CreateTooltip(CToolTipCtrl, CWindow, int, LPCTSTR, LPCTSTR);
+	void FillFieldList();
 
 	preferences_page_callback::ptr const callback_;
 	PlaycountConfig& config_;
@@ -63,6 +107,7 @@ BOOL PlaycountPreferencesDialog::OnInitDialog(CWindow, LPARAM)
 	bindings_.Bind(config_.AlbumTfString, m_hWnd, IDC_EPC_ALBUM_STRING);
 	bindings_.Bind(config_.TitleTfString, m_hWnd, IDC_EPC_TITLE_STRING);
 	bindings_.FlowToControl();
+	FillFieldList();
 
 	CreateTooltip(tooltips[0], m_hWnd, IDC_COMPARE_ALBUM_FIELDS,
 		L"Compare Album field when matching plays",
@@ -75,6 +120,37 @@ BOOL PlaycountPreferencesDialog::OnInitDialog(CWindow, LPARAM)
 	);
 
 	return FALSE;
+}
+
+void PlaycountPreferencesDialog::FillFieldList()
+{
+	CListViewCtrl list(GetDlgItem(IDC_FIELD_LIST));
+	list.SetExtendedListViewStyle(LVS_EX_FULLROWSELECT | LVS_EX_DOUBLEBUFFER | LVS_EX_LABELTIP);
+	CRect rc;
+	list.GetClientRect(&rc);
+	const int nameWidth = rc.Width() * 2 / 5;
+	list.InsertColumn(0, L"Field", LVCFMT_LEFT, nameWidth);
+	list.InsertColumn(1, L"Contents", LVCFMT_LEFT, rc.Width() - nameWidth - GetSystemMetrics(SM_CXVSCROLL));
+	list.EnableGroupView(TRUE);
+
+	int row = 0, groupId = 0;
+	for (const FieldGroup &group : kFieldGroups) {
+		LVGROUP lvg = { sizeof(lvg) };
+		lvg.mask = LVGF_HEADER | LVGF_GROUPID;
+		lvg.pszHeader = const_cast<wchar_t *>(group.name);
+		lvg.iGroupId = ++groupId;
+		list.InsertGroup(-1, &lvg);
+		for (const auto &field : group.fields) {
+			LVITEM item = {};
+			item.mask = LVIF_TEXT | LVIF_GROUPID;
+			item.iItem = row;
+			item.pszText = const_cast<wchar_t *>(field.first);
+			item.iGroupId = groupId;
+			list.InsertItem(&item);
+			list.SetItemText(row, 1, field.second);
+			row++;
+		}
+	}
 }
 
 void PlaycountPreferencesDialog::CreateTooltip(CToolTipCtrl tooltip, CWindow hWnd, int parent,

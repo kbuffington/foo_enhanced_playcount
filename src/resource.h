@@ -39,6 +39,7 @@
 #define IDC_LB_STATUS_HISTORY           1043
 #define IDC_LB_STATUS_ERROR             1044
 #define IDC_LB_RESET_HISTORY            1045
+#define IDC_FIELD_LIST                  1046
 
 // Next default values for new objects
 //
@@ -46,7 +47,7 @@
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_NEXT_RESOURCE_VALUE        153
 #define _APS_NEXT_COMMAND_VALUE         40001
-#define _APS_NEXT_CONTROL_VALUE         1046
+#define _APS_NEXT_CONTROL_VALUE         1047
 #define _APS_NEXT_SYMED_VALUE           101
 #endif
 #endif

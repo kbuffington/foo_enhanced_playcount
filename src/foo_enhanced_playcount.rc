@@ -54,16 +54,19 @@ IDD_PREFERENCES DIALOGEX 0, 0, 332, 288
 STYLE DS_SETFONT | WS_CHILD
 FONT 8, "Microsoft Sans Serif", 400, 0, 0x0
 BEGIN
-    GROUPBOX        "Track matching",IDC_STATIC,16,18,299,112
-    LTEXT           "These fields identify your library tracks when matching imported, ListenBrainz and last.fm plays, and when exporting plays.",IDC_STATIC,26,32,280,18
-    LTEXT           "Artist:",IDC_STATIC,26,58,41,8
-    EDITTEXT        IDC_EPC_ARTIST_STRING,70,56,235,12,ES_AUTOHSCROLL
-    LTEXT           "Album:",IDC_STATIC,26,74,41,8
-    EDITTEXT        IDC_EPC_ALBUM_STRING,70,72,235,12,ES_AUTOHSCROLL
-    LTEXT           "Title:",IDC_STATIC,26,90,41,8
-    EDITTEXT        IDC_EPC_TITLE_STRING,70,88,235,12,ES_AUTOHSCROLL
+    GROUPBOX        "Track matching",IDC_STATIC,16,6,299,98
+    LTEXT           "These fields identify your library tracks when matching imported, ListenBrainz and last.fm plays, and when exporting plays.",IDC_STATIC,26,18,280,16
+    LTEXT           "Artist:",IDC_STATIC,26,40,41,8
+    EDITTEXT        IDC_EPC_ARTIST_STRING,70,38,235,12,ES_AUTOHSCROLL
+    LTEXT           "Album:",IDC_STATIC,26,56,41,8
+    EDITTEXT        IDC_EPC_ALBUM_STRING,70,54,235,12,ES_AUTOHSCROLL
+    LTEXT           "Title:",IDC_STATIC,26,72,41,8
+    EDITTEXT        IDC_EPC_TITLE_STRING,70,70,235,12,ES_AUTOHSCROLL
     CONTROL         "Compare Album field when matching plays",IDC_COMPARE_ALBUM_FIELDS,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,26,110,200,10
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,26,88,200,10
+    LTEXT           "Title formatting fields provided by this component:",IDC_STATIC,16,112,299,8
+    CONTROL         "",IDC_FIELD_LIST,"SysListView32",LVS_REPORT | LVS_SINGLESEL | LVS_NOSORTHEADER | LVS_SHOWSELALWAYS | WS_BORDER | WS_TABSTOP,16,123,299,128
+    LTEXT           "%recorded_*% and %imported_*% show listen start times. The other fields show times as stored: foobar2000 plays when foobar2000 counted them (about 61 s after the start) and last.fm scrobbles at last.fm's time + 61 s, so that the two line up.",IDC_STATIC,16,256,299,26
 END
 
 IDD_LASTFM_PREFERENCES DIALOGEX 0, 0, 332, 288
